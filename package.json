@@ -10,12 +10,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/local-host-dev/local-host.git"
+    "url": "git+https://github.com/GloBoiVic/local-host.git"
   },
   "bugs": {
-    "url": "https://github.com/local-host-dev/local-host/issues"
+    "url": "https://github.com/GloBoiVic/local-host/issues"
   },
-  "homepage": "https://github.com/local-host-dev/local-host",
+  "homepage": "https://github.com/GloBoiVic/local-host",
   "keywords": [
     "browser",
     "electron",

@@ -158,7 +158,7 @@ async function configureNativeMessagingHostDirectories(log: Logger): Promise<voi
     const os = await import('os');
     const path = await import('path');
     const nativeMsgDirs = [
-      path.join(os.homedir(), 'Library', 'Application Support', 'Tandem Browser', 'NativeMessagingHosts'),
+      path.join(os.homedir(), 'Library', 'Application Support', 'Local Host', 'NativeMessagingHosts'),
       path.join(os.homedir(), 'Library', 'Application Support', 'Google', 'Chrome', 'NativeMessagingHosts'),
       '/Library/Google/Chrome/NativeMessagingHosts',
     ].filter(d => { try { return require('fs').existsSync(d); } catch { return false; } });

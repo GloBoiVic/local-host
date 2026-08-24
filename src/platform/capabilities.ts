@@ -40,11 +40,11 @@ const CAPABILITY_PROFILES: Record<PlatformId, PlatformSupportProfile> = {
   darwin: {
     platform: 'darwin',
     tier: 'tier1-required',
-    label: 'macOS Apple Silicon',
-    notes: 'Primary platform. Signed and notarized.',
+    label: 'macOS (Apple Silicon + Intel x64)',
+    notes: 'Primary platform. Signed and notarized (Apple Silicon). Intel x64 source startup validated on Ventura 13.7.8 (best-effort, no signed Intel installer).',
     capabilities: {
-      appStartup: { status: 'supported', notes: 'Source startup is supported on macOS.' },
-      signedInstaller: { status: 'supported', notes: 'Signed and notarized macOS installer is supported.' },
+      appStartup: { status: 'supported', notes: 'Source startup is supported on macOS (Apple Silicon primary; Intel x64 Ventura 13+ validated as best-effort).' },
+      signedInstaller: { status: 'supported', notes: 'Signed and notarized macOS installer is supported (Apple Silicon). Intel has no signed installer.' },
       autoUpdate: { status: 'supported', notes: 'macOS auto-update is supported.' },
       windowChrome: { status: 'supported', notes: 'Hidden inset titlebar with native macOS controls.' },
       stealthUa: { status: 'supported', notes: 'Stealth UA currently presents a macOS Chrome persona.' },
@@ -76,7 +76,7 @@ const CAPABILITY_PROFILES: Record<PlatformId, PlatformSupportProfile> = {
       videoRecorderSystemAudio: unsupportedCapability('Windows WASAPI loopback planned in windows-support phase 11.'),
       keyboardShortcutsLabels: { status: 'supported', notes: 'Windows source runs show platform-aware Ctrl labels while preserving CommandOrControl accelerators.' },
       secretsAtRest: { status: 'supported', notes: 'Windows uses the safeStorage-backed secret store with plaintext-initialization fallback records.' },
-      userDataDirectory: { status: 'supported', notes: 'Windows user data resolves to APPDATA/Tandem Browser.' },
+      userDataDirectory: { status: 'supported', notes: 'Windows user data resolves to APPDATA/Local Host.' },
     },
   },
   linux: {

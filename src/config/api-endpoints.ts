@@ -154,7 +154,7 @@ export function writeApiEndpointBootstrap(opts: {
 }
 
 export function readApiPortFromBootstrap(): number {
-  const envPort = process.env.TANDEM_API_PORT;
+  const envPort = process.env.LOCAL_HOST_API_PORT;
   if (envPort !== undefined) {
     return normalizeApiPort(envPort);
   }

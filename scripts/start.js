@@ -19,9 +19,9 @@ function tandemDataDir() {
     const appData = process.env.APPDATA && process.env.APPDATA.trim()
       ? process.env.APPDATA
       : path.join(os.homedir(), 'AppData', 'Roaming');
-    return path.join(appData, 'Tandem Browser');
+    return path.join(appData, 'Local Host');
   }
-  return path.join(os.homedir(), '.tandem');
+  return path.join(os.homedir(), '.local-host');
 }
 
 function parseApiPort(value) {
@@ -32,7 +32,7 @@ function parseApiPort(value) {
 }
 
 function readConfiguredApiPort() {
-  const envPort = parseApiPort(process.env.TANDEM_API_PORT);
+  const envPort = parseApiPort(process.env.LOCAL_HOST_API_PORT);
   if (envPort) return envPort;
 
   const portPath = path.join(tandemDataDir(), 'api-port');
@@ -168,7 +168,7 @@ async function killUnixPortProcess() {
   for (const pid of pids) {
     const info = await runPsLookup(pid);
     const text = info.stdout.toLowerCase();
-    if ((text.includes('electron') || text.includes('tandem')) && text.includes(root.toLowerCase())) {
+    if ((text.includes('electron') || text.includes('tandem') || text.includes('local-host')) && text.includes(root.toLowerCase())) {
       safePids.push(pid);
     } else {
       unsafePids.push(pid);
@@ -176,12 +176,12 @@ async function killUnixPortProcess() {
   }
 
   if (unsafePids.length > 0) {
-    throw new Error(`Agent API port ${apiPort} is already in use by another process (${unsafePids.join(', ')}). Tandem will not kill it automatically; stop that process or choose another Agent API port in Settings.`);
+    throw new Error(`Agent API port ${apiPort} is already in use by another process (${unsafePids.join(', ')}). Local Host will not kill it automatically; stop that process or choose another Agent API port in Settings.`);
   }
 
   if (safePids.length > 0) {
     await runKillPids(safePids);
-    console.log(`[start] Killed leftover Tandem process(es) on port ${apiPort}: ${safePids.join(', ')}`);
+    console.log(`[start] Killed leftover Local Host process(es) on port ${apiPort}: ${safePids.join(', ')}`);
   }
 }
 
@@ -214,7 +214,7 @@ async function killWindowsPortProcess() {
   for (const pid of pids) {
     const info = await runWindowsProcessLookup(pid);
     const text = info.stdout.toLowerCase();
-    if ((text.includes('electron.exe') || text.includes('tandem')) && text.includes(root.toLowerCase())) {
+    if ((text.includes('electron.exe') || text.includes('tandem') || text.includes('local-host')) && text.includes(root.toLowerCase())) {
       safePids.push(pid);
     } else {
       unsafePids.push(pid);
@@ -222,14 +222,14 @@ async function killWindowsPortProcess() {
   }
 
   if (unsafePids.length > 0) {
-    throw new Error(`Agent API port ${apiPort} is already in use by another process (${unsafePids.join(', ')}). Tandem will not kill it automatically; stop that process or choose another Agent API port in Settings.`);
+    throw new Error(`Agent API port ${apiPort} is already in use by another process (${unsafePids.join(', ')}). Local Host will not kill it automatically; stop that process or choose another Agent API port in Settings.`);
   }
 
   for (const pid of safePids) {
     await runTaskkill(pid);
   }
   if (safePids.length > 0) {
-    console.log(`[start] Killed leftover Tandem process(es) on port ${apiPort}: ${safePids.join(', ')}`);
+    console.log(`[start] Killed leftover Local Host process(es) on port ${apiPort}: ${safePids.join(', ')}`);
   }
 }
 
@@ -250,13 +250,13 @@ function clearServiceWorkerScriptCache() {
       os.homedir(),
       'Library',
       'Application Support',
-      'tandem-browser',
+      'Local Host',
       'Partitions',
       'tandem',
       'Service Worker',
       'ScriptCache'
     );
-    const extDir = path.join(os.homedir(), '.tandem', 'extensions');
+    const extDir = path.join(os.homedir(), '.local-host', 'extensions');
     if (!fs.existsSync(swCacheDir) || !fs.existsSync(extDir)) return;
 
     const cacheFiles = fs.readdirSync(swCacheDir).filter((file) => file !== 'index-dir');
@@ -291,7 +291,7 @@ function startElectron() {
   delete cleanEnv.ELECTRON_RUN_AS_NODE;
   delete cleanEnv.ATOM_SHELL_INTERNAL_RUN_AS_NODE;
 
-  console.log('[start] Starting Tandem Browser...');
+  console.log('[start] Starting Local Host...');
   const child = spawn(electronExecutablePath(), ['.'], {
     stdio: 'inherit',
     cwd: root,

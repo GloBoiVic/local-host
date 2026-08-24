@@ -18,10 +18,10 @@
 | Platform | Tier | Notes |
 |----------|------|-------|
 | macOS Apple Silicon (arm64) | Tier 1 — required | Primary platform. Signed and notarized. |
+| macOS Intel x64 (Ventura 13+) | Tier 2 — best effort | Source startup validated on Ventura 13.7.8 Intel x64 (x86_64 Electron 41, Node 24). No signed Intel installer; arch-neutral darwin adapter. |
 | Windows 11 x64 | Tier 1 — required | Supported with required CI, startup smoke coverage, and unsigned official installer/portable builds. |
 | Linux x64 | Tier 2 — best effort | Functional but not a release blocker. |
 | Windows 11 ARM64 | Tier 2 — best effort | Best-effort packaging only. |
-| macOS Intel | Unsupported | Not built or tested. |
 
 ## Status Legend
 

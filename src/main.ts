@@ -834,7 +834,7 @@ async function createWindow(): Promise<BrowserWindow> {
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
-    title: 'Tandem Browser',
+    title: 'Local Host',
     ...platformWindowOptions,
     webPreferences: {
       preload: path.join(__dirname, 'preload', 'index.js'),
@@ -901,7 +901,7 @@ async function startAPI(win: BrowserWindow): Promise<void> {
     // Alert the user via notification
     const { Notification } = require('electron');
     new Notification({
-      title: '⚠️ Security Alert — Tandem Browser',
+      title: '⚠️ Security Alert — Local Host',
       body: detail,
       urgency: 'critical',
     }).show();

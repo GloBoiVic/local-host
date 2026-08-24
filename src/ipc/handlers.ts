@@ -692,7 +692,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
         label: 'Tandem',
         submenu: [
           {
-            label: 'About Tandem Browser',
+            label: 'About Local Host',
             click: () => send('show-about'),
           },
           { type: 'separator' },

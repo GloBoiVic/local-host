@@ -37,7 +37,7 @@ export function buildAppMenu(deps: MenuDeps): void {
 
   const template: Electron.MenuItemConstructorOptions[] = [
     {
-      label: 'Tandem Browser',
+      label: 'Local Host',
       submenu: [
         { label: 'Settings', accelerator: acc(','), click: () => send('open-settings') },
         { type: 'separator' },
@@ -96,7 +96,7 @@ export function buildAppMenu(deps: MenuDeps): void {
         { type: 'separator' },
         { label: 'Show Onboarding', click: () => send('show-onboarding') },
         { type: 'separator' },
-        { label: 'About Tandem Browser', click: () => send('show-about') },
+        { label: 'About Local Host', click: () => send('show-about') },
       ],
     },
   ];

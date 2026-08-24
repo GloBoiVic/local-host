@@ -56,19 +56,19 @@ export interface NativeMessagingProxyAuthOptions {
 // internal list; our Tandem-extracted ID is not.
 const ONEPW_CHROME_ORIGIN = 'chrome-extension://aeblfdkhhhdcdjpifhhbdiojplfjncoa/';
 
-// Relay binary inside our signed Tandem Browser.app bundle.
+// Relay binary inside our signed browser .app bundle (Tandem-era path retained as fallback).
 // BrowserSupport checks its parent process's code signature to determine the
 // browser identity. When spawned from Electron dev (ad-hoc signed, identifier
 // "Electron"), 1Password returns browser_state:{type:"Unknown"} and exits 1.
 // When spawned from a process inside a properly-signed .app with bundle ID
-// com.tandem.browser (which we registered via "Add Browser" + Touch ID),
+// dev.local-host.browser (registered via "Add Browser" + Touch ID),
 // 1Password should return an authorized or trusted browser state.
-const NM_RELAY = '/Applications/Tandem Browser.app/Contents/MacOS/nm-relay';
+const NM_RELAY = '/Applications/Local Host.app/Contents/MacOS/nm-relay';
 
-// Directories to search for native messaging manifests (macOS)
+// Directories to search for native messaging manifests (macOS) — Local Host-owned path only.
 const MANIFEST_DIRS = [
   path.join(os.homedir(), 'Library', 'Application Support', 'Google', 'Chrome', 'NativeMessagingHosts'),
-  path.join(os.homedir(), 'Library', 'Application Support', 'Tandem Browser', 'NativeMessagingHosts'),
+  path.join(os.homedir(), 'Library', 'Application Support', 'Local Host', 'NativeMessagingHosts'),
   '/Library/Google/Chrome/NativeMessagingHosts',
 ];
 

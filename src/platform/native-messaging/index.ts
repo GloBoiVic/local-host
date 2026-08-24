@@ -124,19 +124,19 @@ function createSetupWithDetectionAdapter(detectionAdapter: NativeMessagingDetect
 export function createDarwinNativeMessagingDetectionAdapter(): NativeMessagingDetectionAdapter {
   const chromeUserDir = path.join(os.homedir(), 'Library', 'Application Support', 'Google', 'Chrome', 'NativeMessagingHosts');
   const chromiumUserDir = path.join(os.homedir(), 'Library', 'Application Support', 'Chromium', 'NativeMessagingHosts');
-  const tandemDir = path.join(os.homedir(), 'Library', 'Application Support', 'Tandem Browser', 'NativeMessagingHosts');
+  const localHostDir = path.join(os.homedir(), 'Library', 'Application Support', 'Local Host', 'NativeMessagingHosts');
 
   return createDetectionAdapter({
     dirs: [
       '/Library/Google/Chrome/NativeMessagingHosts',
       chromeUserDir,
       chromiumUserDir,
-      tandemDir,
+      localHostDir,
       path.join(os.homedir(), 'Library', 'Application Support', 'tandem-browser', 'NativeMessagingHosts'),
       path.join(os.homedir(), 'Library', 'Application Support', 'Electron', 'NativeMessagingHosts'),
     ],
     mirrorToTandemDir: {
-      targetDir: tandemDir,
+      targetDir: localHostDir,
       sourceDirs: [
         chromeUserDir,
         '/Library/Google/Chrome/NativeMessagingHosts',

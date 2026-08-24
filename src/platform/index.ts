@@ -11,7 +11,7 @@ import { createDarwinPathsAdapter, createLinuxPathsAdapter, createUnsupportedPat
 import { createProcessAdapter } from './process';
 import { createDarwinStealthUaAdapter, createUnsupportedStealthUaAdapter, createWindowsStealthUaAdapter } from './stealth-ua';
 import type { PlatformAdapter } from './types';
-import { createUnsupportedUpdaterAdapter, createWindowsUpdaterAdapter } from './updates';
+import { createUnsupportedUpdaterAdapter } from './updates';
 import { createDarwinVideoAudioAdapter, createUnsupportedVideoAudioAdapter } from './video-audio';
 import { createDarwinVoiceAdapter, createLinuxVoiceAdapter, createUnsupportedVoiceAdapter, createWindowsVoiceAdapter } from './voice';
 import {
@@ -90,9 +90,8 @@ function createStubPlatform(id: PlatformId): PlatformAdapter {
       : id === 'linux'
         ? createDarwinStealthUaAdapter()
         : createUnsupportedStealthUaAdapter(id),
-    updater: id === 'win32'
-      ? createWindowsUpdaterAdapter()
-      : createUnsupportedUpdaterAdapter(id),
+    // Phase 0: inherited Tandem updating disabled for all platforms.
+    updater: createUnsupportedUpdaterAdapter(id),
   };
 }
 

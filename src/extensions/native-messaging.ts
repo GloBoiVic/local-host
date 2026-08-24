@@ -163,11 +163,11 @@ export class NativeMessagingSetup {
       this.detectHosts();
     }
 
-    // Mirror manifests from Chrome/Chromium dirs into Tandem's own userData dir.
+    // Mirror manifests from Chrome/Chromium dirs into Local Host's own userData dir.
     // Electron 40 does not expose setNativeMessagingHostDirectory(); it reads native
     // messaging host manifests from its own app userData path, NOT Chrome's directory.
-    // Actual Tandem userData: ~/Library/Application Support/Tandem Browser/
-    // We copy every manifest found in Chrome/Chromium dirs into the Tandem dir so
+    // Actual Local Host userData: ~/Library/Application Support/Local Host/
+    // We copy every manifest found in Chrome/Chromium dirs into the Local Host dir so
     // that Electron's internal Chromium code finds them automatically.
     this.detectionAdapter.mirrorManifestsToTandemDir();
 
@@ -188,7 +188,7 @@ export class NativeMessagingSetup {
           // API not available — log once, and dump available native-messaging-related session properties
           apiChecked = true;
           log.info('🔌 Native messaging: session.setNativeMessagingHostDirectory() not available in Electron 40');
-          log.info('   Manifests mirrored to Tandem Browser/NativeMessagingHosts/ for Chromium auto-discovery');
+          log.info('   Manifests mirrored to Local Host/NativeMessagingHosts/ for Chromium auto-discovery');
           // Debug: find any native/messaging-related properties on session
           try {
             const allKeys: string[] = [];
@@ -359,15 +359,15 @@ export class NativeMessagingSetup {
 
   /**
    * Mirror native messaging host manifests from Chrome/Chromium directories into
-   * the Tandem Browser userData directory so Electron's Chromium finds them.
+   * the Local Host userData directory so Electron's Chromium finds them.
    *
    * Electron 40 reads native messaging manifests from the app userData path
-   * (~/Library/Application Support/Tandem Browser/NativeMessagingHosts/) rather
+   * (~/Library/Application Support/Local Host/NativeMessagingHosts/) rather
    * than Chrome's directory. This method copies manifests at startup so the
    * extension's chrome.runtime.connectNative() calls succeed.
    */
   private mirrorManifestsToTandemDir(): void {
-    const tandemDir = path.join(os.homedir(), 'Library', 'Application Support', 'Tandem Browser', 'NativeMessagingHosts');
+    const tandemDir = path.join(os.homedir(), 'Library', 'Application Support', 'Local Host', 'NativeMessagingHosts');
 
     // Source directories (Chrome/Chromium) — skip Tandem dirs themselves
     const sourceDirs = [
@@ -381,7 +381,7 @@ export class NativeMessagingSetup {
     try {
       fs.mkdirSync(tandemDir, { recursive: true });
     } catch {
-      log.warn('⚠️ Native messaging: failed to create Tandem NativeMessagingHosts directory');
+      log.warn('⚠️ Native messaging: failed to create Local Host NativeMessagingHosts directory');
       return;
     }
 

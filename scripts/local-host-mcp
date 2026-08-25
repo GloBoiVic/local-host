@@ -1,0 +1,15 @@
+#!/bin/sh
+# Stable packaged entrypoint for the curated Local Host MCP server.
+# This file is installed at Local Host.app/Contents/Resources/local-host-mcp.
+set -eu
+
+resources_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+electron_app="$resources_dir/../MacOS/Local Host"
+curated_server="$resources_dir/app.asar/dist/mcp/curated-server.js"
+
+if [ ! -x "$electron_app" ]; then
+  printf '%s\n' "Local Host executable not found: $electron_app" >&2
+  exit 1
+fi
+
+exec env ELECTRON_RUN_AS_NODE=1 "$electron_app" "$curated_server"

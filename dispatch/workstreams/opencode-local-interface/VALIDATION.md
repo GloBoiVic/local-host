@@ -1,9 +1,9 @@
-# Validation Receipt — TASK-05 API Listen Host / OpenCode Local Interface
+# Validation Receipt — Packaged Developer Preview / OpenCode Local Interface
 
 ## Result
 
-**PASS.** TASK-05 is validated as a loopback-only migration. The current review
-is R2 PASS, and no Phase 2 work was started.
+**PASS.** The packaged macOS developer preview and installed-launcher workflow
+are validated. No Phase 2 work was started.
 
 ## Receipts
 
@@ -16,21 +16,27 @@ is R2 PASS, and no Phase 2 work was started.
 - `npm run verify` — **PASS** (reused exact receipt): 157 files / 3,073 passed / 39 skipped; consistency passed at `v1.11.4, 269 tools`. Existing lint warnings only; no errors.
 - `npm run mcp:curated </dev/null` — **PASS**; curated stdio startup exited cleanly on closed stdin.
 - `src/api/tests/listen-host.test.ts` — **PASS**; unset config resolves to `127.0.0.1`, explicit `0.0.0.0` is rejected, and an actual started server reports bound address `127.0.0.1`.
-- `OPENCODE_CONFIG=docs/examples/opencode-local-host.json opencode debug config` — **PASS** on OpenCode 1.18.23; `local-host` resolves as a local MCP command with `localhost_*` permission. The example `cwd` is intentionally a placeholder.
+- `npm run build -- --mac dmg zip --x64` — **PASS**; the Intel x64 macOS artifact was built. Packaging is unsigned because no Developer ID identity is available.
+- `release/mac/Local Host.app` — **PASS**; the packaged app exists and contains the executable `Resources/local-host-mcp`.
+- Installed `/Applications/Local Host.app` launcher — **PASS**; invoking the installed launcher with stdin closed exits cleanly, and the installed app launches normally.
+- `lsof` — **PASS** after normal installed-app launch; the API is listening on `127.0.0.1:8765`.
+- OpenCode configuration — **PASS**; it points to the installed launcher and contains no token.
 
 ## Live curated smoke evidence
 
-Previously obtained against the curated interface and recorded here as the
-workflow receipt for `http://localhost:4173`:
+Run using OpenCode against the installed launcher, with the unrelated local app
+at `http://localhost:4174`:
 
-1. **Discovery** located the localhost tab and returned its stable tab scope.
-2. **Snapshot** returned the interactive accessibility structure.
-3. **Console/network diagnosis** returned bounded diagnostic evidence without
+1. The curated server exposed exactly **12 tools**, all `localhost_*`; no
+   inherited `tandem_*` tools were exposed.
+2. **Discover** located the localhost tab and returned its stable tab scope.
+3. **Snapshot** returned the interactive accessibility structure.
+4. **Console/network diagnosis** returned bounded diagnostic evidence without
    headers, bodies, or other secret-bearing fields.
-4. **Click** completed through the trusted interaction path.
-5. **Type** completed through the trusted input path.
-6. **Verify** returned the expected post-action assertion/evidence.
-7. Attempting curated **open** with a REMOTE URL was denied before navigation,
+5. **Click** completed through the trusted interaction path.
+6. **Type** completed through the trusted input path.
+7. **Verify** returned the expected post-action assertion/evidence.
+8. Attempting curated **open** with `https://example.com` was denied before navigation,
    with structured policy code `origin_not_local`.
 
 ## Boundary checks and limitations
@@ -45,10 +51,11 @@ workflow receipt for `http://localhost:4173`:
   missing/destroyed fail-closed behavior, live-origin revocation, and scanner
   warning/block stop-signals. No raw JS/CDP/storage/cookie/script/style or
   network-mock tool is exposed.
-- The live smoke evidence above was reused from the already-obtained browser
-  run; this validation did not start a destructive Local Host process, modify
-  user configuration/tokens, or run Phase 2. The example OpenCode `cwd` remains
-  a placeholder and cross-platform runtime startup was not re-run here.
+- The packaged artifact is an unsigned Intel x64 developer preview; no
+  Developer ID identity was available. The smoke used the installed launcher
+  and did not modify source, package, or OpenCode configuration during this
+  validation. No Phase 2 work was started.
 
-**Conclusion:** no TASK-05 blocker or introduced failure observed. Only this
-owned `VALIDATION.md` artifact was changed.
+**Conclusion:** the packaged-launcher and installed daily-workflow receipts
+close the packaged preview validation blocker. Only this owned `VALIDATION.md`
+artifact was changed.

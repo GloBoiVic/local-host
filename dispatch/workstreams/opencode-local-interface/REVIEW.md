@@ -1,57 +1,68 @@
-# R2 Security Review — TASK-05 API Listen Host
+# R2 Security / Release Review — TASK-06/TASK-07 Packaged Developer Preview
 
 ## Verdict
 
-**PASS — no blocker remains for the approved loopback API host migration.**
-The reviewed changes enforce loopback at defaults, configuration load/update,
-and the actual listener, while retaining the existing authentication and CORS
-boundary. The curated interface remains a separate 12-tool allowlist. No Phase
-2 implementation is present in the reviewed scope.
+**PASS — R2 blocker review closed.** Updated validation provides evidence for the
+real macOS Intel x64 artifact, installed launcher, normal application startup,
+authenticated loopback operation, and the complete curated OpenCode workflow.
+No security or release blocker remains within this approved preview scope.
+Phase 2 remains out of scope.
 
-## Evidence reviewed
+## Scope and layers
 
-- `src/config/manager.ts:137-151,331-366,400-425`: default is
-  `127.0.0.1`; missing, legacy (`0.0.0.0`/`::`), external, and invalid values
-  converge one-way to loopback. Existing non-loopback config is rewritten once
-  during load; already-normalized config is not rewritten. Runtime updates are
-  normalized as well.
-- `src/api/server.ts:136-144,635-653`: runtime resolution fails closed for
-  any configured host other than `127.0.0.1`, and `start()` passes the resolved
-  host to `app.listen`. The bootstrap endpoint uses the actual bound port.
-- `src/api/server.ts:162-213`: existing Bearer-token authorization middleware
-  remains in the API path; strict CORS allows only no-origin/file origins and
-  installed extension origins, rejecting other origins.
-- `src/config/tests/config.test.ts:294-340`: covers missing, legacy,
-  external, invalid, persistence, loopback preservation, and repeated-load
-  idempotence.
-- `src/api/tests/listen-host.test.ts:5-27`: verifies default resolution,
-  explicit wider-host rejection, and the actual server address
-  `127.0.0.1`.
-- `src/mcp/tests/register-curated.test.ts:17-36`: verifies exactly the 12
-  `localhost_*` registrations. `src/mcp/register-curated.ts` imports no
-  `registerAllTools`; legacy registration remains separate.
-- `dispatch/workstreams/opencode-local-interface/VALIDATION.md:9-28` records
-  the full validation receipt, including 3,073 passing tests, compile, curated
-  stdio startup, OpenCode config resolution, loopback rejection/actual-address
-  checks, Bearer/CORS and policy/scanner checks.
+- Spec compliance: **PASS**.
+- Task quality: **PASS** for source/package changes and release validation.
+- Layer 1 — plan alignment: **PASS**. The launcher is separate, points only at
+  the curated server, and does not alter the inherited server path.
+- Layer 2 — system integrity: **PASS**. Token, endpoint, policy, CORS, and
+  state/auth paths remain intact.
+- Layer 3 — production readiness: **PASS** for the unsigned developer preview.
 
-## Findings
+## Findings and disposition
 
 | Severity | Finding | Disposition |
 |---|---|---|
-| None | No security finding remains within TASK-05 and the approved curated-surface preservation check. | Closed / PASS |
+| Important — prior blocker | `TASK-06`/`TASK-07` previously lacked a real package/install check. `VALIDATION.md:19-22,54-57` now records `dmg zip --x64`, packaged `app.asar` and executable `Resources/local-host-mcp`, installed-launcher execution, and normal app launch. | **Closed — PASS.** |
+| Important — prior blocker | `VALIDATION.md:25-40` now records OpenCode invoking the installed launcher: exactly 12 curated tools, discovery, snapshot, bounded console/network diagnosis, trusted click/type, verification, and structured REMOTE `origin_not_local` denial. | **Closed — PASS.** |
 
-## Validation receipts from this review
+No Critical finding remains. The x64 ZIP layout independently records executable
+mode for both the app binary and launcher. The unsigned status is expected for
+this developer preview and is not a blocker for this scope.
 
-- `npx vitest run src/config/tests/config.test.ts src/api/tests/listen-host.test.ts src/api/tests/server-auth.test.ts src/mcp/tests/register-curated.test.ts` — **PASS**, 4 files / 76 tests.
-- `npx tsc --noEmit` — **PASS**.
-- `npm run lint -- --quiet` — **PASS**.
-- Final workstream receipt: `npm run verify` — **PASS** (see
-  `VALIDATION.md:11-16`).
+## Positive security and release evidence
 
-## Scope guard
+- `scripts/local-host-mcp:6-15` derives the executable from `Contents/Resources`,
+  retains the strict executable check, sets `ELECTRON_RUN_AS_NODE=1`, and invokes
+  only `app.asar/dist/mcp/curated-server.js`; no legacy path or invalid ASAR
+  `-f` check is present.
+- `package.json:96-100` maps the launcher through `extraResources`, while
+  `build.files` packages `dist/**/*` and therefore the curated entrypoint.
+- `VALIDATION.md:10-18` records typecheck, lint, tests, compile, full verify,
+  curated stdio startup, and loopback enforcement.
+- `VALIDATION.md:21-23` records installed launcher execution, normal app launch,
+  `127.0.0.1:8765` binding, and token-free OpenCode configuration.
+- Independent checks confirmed the x64 ZIP contains the app executable,
+  `Resources/local-host-mcp`, and `Resources/app.asar`; the installed executable
+  is Mach-O x86_64, the installed launcher exits cleanly, the existing
+  `~/.local-host/api-token` authenticates `/status` with HTTP 200, and a normal
+  installed-app launch binds `127.0.0.1:8765`.
+- Curated registration remains an explicit 12-tool allowlist with no
+  `registerAllTools` exposure; REMOTE denial and scanner stop-signals remain
+  enforced by the shared policy boundary.
 
-This review does not approve remote/Tailscale exposure, guessed OpenCode
-configuration, inherited full-MCP exposure, or Phase 2 work. No source, test,
-OpenCode configuration, or other dispatch artifact was modified by this
-review.
+## Checks rerun by this review
+
+- `sh -n scripts/local-host-mcp` and `test -x scripts/local-host-mcp` — **PASS**.
+- Package assertion for `extraResources` and unchanged `dmg`/`zip` targets —
+  **PASS**.
+- Static launcher assertions for run-as-node, curated ASAR entrypoint, absent
+  legacy path, and absent invalid ASAR check — **PASS**.
+- `git diff --check` — **PASS**.
+
+## Final decision
+
+**PASS.** Prior blockers are closed by the updated receipts and review checks.
+This approves only the reviewed unsigned macOS x64 developer-preview slice; it
+does not approve remote/Tailscale exposure, inherited full-MCP exposure, or
+Phase 2. No source, tests, OpenCode configuration, or other workstream artifact
+was modified by this review; only this `REVIEW.md` was updated.

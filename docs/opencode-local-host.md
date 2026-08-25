@@ -24,6 +24,15 @@ It starts only `dist/mcp/curated-server.js` and exposes the twelve curated
 `localhost_*` tools. The legacy `npm run mcp` entrypoint and the authenticated
 HTTP MCP endpoint are unchanged.
 
+For a packaged macOS developer preview, use the installed launcher instead:
+
+```text
+/Applications/Local Host.app/Contents/Resources/local-host-mcp
+```
+
+The launcher runs the bundled app with `ELECTRON_RUN_AS_NODE=1` and starts only
+`app.asar/dist/mcp/curated-server.js`; it does not invoke the legacy server.
+
 ## Authentication and scope
 
 Do not put an API token in `opencode.json`. The curated server reads the Local

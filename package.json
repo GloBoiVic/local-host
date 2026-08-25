@@ -93,6 +93,12 @@
       "shell/**/*",
       "node_modules/**/*"
     ],
+    "extraResources": [
+      {
+        "from": "scripts/local-host-mcp",
+        "to": "local-host-mcp"
+      }
+    ],
     "directories": {
       "output": "release"
     },

@@ -142,15 +142,15 @@ describe('Browser Routes', () => {
       const mockWC = ctx.tabManager.getActiveWebContents();
       const res = await request(app)
         .post('/navigate')
-        .send({ url: 'https://example.com' });
+        .send({ url: 'http://app.localhost' });
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ ok: true, url: 'https://example.com' });
+      expect(res.body).toEqual({ ok: true, url: 'http://app.localhost' });
       const wc = await mockWC;
-      expect(wc!.loadURL).toHaveBeenCalledWith('https://example.com');
+      expect(wc!.loadURL).toHaveBeenCalledWith('http://app.localhost');
       expect(ctx.tabManager.setTabSource).toHaveBeenCalledWith('tab-1', 'wingman');
       expect(ctx.panelManager.logActivity).toHaveBeenCalledWith('navigate', {
-        url: 'https://example.com',
+        url: 'http://app.localhost',
         source: 'wingman',
       });
     });
@@ -158,7 +158,7 @@ describe('Browser Routes', () => {
     it('focuses tabId before navigating when provided', async () => {
       const res = await request(app)
         .post('/navigate')
-        .send({ url: 'https://example.com', tabId: 'tab-5' });
+        .send({ url: 'http://app.localhost', tabId: 'tab-5' });
 
       expect(res.status).toBe(200);
       expect(ctx.tabManager.focusTab).toHaveBeenCalledWith('tab-5');
@@ -171,13 +171,13 @@ describe('Browser Routes', () => {
       const res = await request(app)
         .post('/navigate')
         .set('x-session', 'my-session')
-        .send({ url: 'https://session.example.com' });
+        .send({ url: 'http://app.localhost/session' });
 
       expect(res.status).toBe(200);
       expect(res.body.ok).toBe(true);
       expect(res.body.tab).toBe('tab-1');
       expect(ctx.tabManager.openTab).toHaveBeenCalledWith(
-        'https://session.example.com',
+        'http://app.localhost/session',
         undefined,
         'wingman',
         'persist:my-session',
@@ -193,7 +193,7 @@ describe('Browser Routes', () => {
       const res = await request(app)
         .post('/navigate')
         .set('x-session', 'my-session')
-        .send({ url: 'https://session.example.com' });
+        .send({ url: 'http://app.localhost/session' });
 
       expect(res.status).toBe(200);
       expect(ctx.tabManager.focusTab).toHaveBeenCalledWith('tab-s1');
@@ -204,7 +204,7 @@ describe('Browser Routes', () => {
 
       const res = await request(app)
         .post('/navigate')
-        .send({ url: 'https://example.com' });
+        .send({ url: 'http://app.localhost' });
 
       expect(res.status).toBe(500);
       expect(res.body.error).toBe('No active tab');
@@ -437,7 +437,7 @@ describe('Browser Routes', () => {
         .post('/click')
         .send({ selector: '#btn' });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('No active tab');
     });
 
@@ -580,7 +580,7 @@ describe('Browser Routes', () => {
         .post('/type')
         .send({ selector: '#input', text: 'hello' });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('No active tab');
     });
 
@@ -1065,7 +1065,7 @@ describe('Browser Routes', () => {
         .post('/press-key')
         .send({ key: 'Enter' });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('No active tab');
     });
 
@@ -1203,7 +1203,7 @@ describe('Browser Routes', () => {
         .post('/press-key-combo')
         .send({ keys: ['Tab'] });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('No active tab');
     });
 
@@ -1394,7 +1394,7 @@ describe('Browser Routes', () => {
         .post('/wait')
         .send({ selector: '#el' });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toMatch(/No active tab/);
     });
   });

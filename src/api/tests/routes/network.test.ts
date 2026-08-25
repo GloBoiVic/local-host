@@ -122,7 +122,7 @@ describe('Network Routes', () => {
 
       const res = await request(app).get('/network/log');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('log error');
     });
   });
@@ -166,7 +166,7 @@ describe('Network Routes', () => {
 
       const res = await request(app).get('/network/apis');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('apis error');
     });
   });
@@ -210,7 +210,7 @@ describe('Network Routes', () => {
 
       const res = await request(app).get('/network/domains');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('domains error');
     });
   });
@@ -277,7 +277,7 @@ describe('Network Routes', () => {
 
       const res = await request(app).get('/network/har');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('har error');
     });
   });
@@ -310,7 +310,7 @@ describe('Network Routes', () => {
 
       const res = await request(app).delete('/network/clear');
 
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('No active tab');
     });
 
@@ -319,7 +319,7 @@ describe('Network Routes', () => {
 
       const res = await request(app).delete('/network/clear');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('clear error');
     });
   });

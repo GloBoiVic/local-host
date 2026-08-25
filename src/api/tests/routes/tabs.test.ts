@@ -52,12 +52,12 @@ describe('Tab Routes', () => {
     it('opens a tab with explicit url and groupId', async () => {
       const res = await request(app)
         .post('/tabs/open')
-        .send({ url: 'https://example.com', groupId: 'g1', source: 'user', focus: false });
+        .send({ url: 'http://localhost:3000', groupId: 'g1', source: 'user', focus: false });
 
       expect(res.status).toBe(200);
       expect(res.body.ok).toBe(true);
       expect(ctx.tabManager.openTab).toHaveBeenCalledWith(
-        'https://example.com',
+        'http://localhost:3000',
         'g1',
         'user',
         'persist:tandem',
@@ -103,11 +103,11 @@ describe('Tab Routes', () => {
     it('passes inheritSessionFrom through to the tab manager', async () => {
       const res = await request(app)
         .post('/tabs/open')
-        .send({ url: 'https://discord.com/channels/@me', inheritSessionFrom: 'tab-9' });
+        .send({ url: 'http://localhost:3000/discord', inheritSessionFrom: 'tab-9' });
 
       expect(res.status).toBe(200);
       expect(ctx.tabManager.openTab).toHaveBeenCalledWith(
-        'https://discord.com/channels/@me',
+        'http://localhost:3000/discord',
         undefined,
         'user',
         'persist:tandem',
@@ -117,7 +117,7 @@ describe('Tab Routes', () => {
       expect(ctx.panelManager.logActivity).toHaveBeenCalledWith(
         'tab-open',
         {
-          url: 'https://discord.com/channels/@me',
+          url: 'http://localhost:3000/discord',
           source: 'user',
           inheritSessionFrom: 'tab-9',
           workspaceId: null,
@@ -148,11 +148,11 @@ describe('Tab Routes', () => {
 
       const res = await request(app)
         .post('/tabs/open')
-        .send({ url: 'https://example.com', workspaceId: 'ws-ai' });
+        .send({ url: 'http://localhost:3000', workspaceId: 'ws-ai' });
 
       expect(res.status).toBe(200);
       expect(ctx.tabManager.openTab).toHaveBeenCalledWith(
-        'https://example.com',
+        'http://localhost:3000',
         undefined,
         'user',
         'persist:tandem',
@@ -164,7 +164,7 @@ describe('Tab Routes', () => {
       expect(ctx.panelManager.logActivity).toHaveBeenCalledWith(
         'tab-open',
         {
-          url: 'https://example.com',
+          url: 'http://localhost:3000',
           source: 'user',
           inheritSessionFrom: null,
           workspaceId: 'ws-ai',
@@ -233,7 +233,7 @@ describe('Tab Routes', () => {
 
   describe('GET /tabs/list', () => {
     it('returns tabs and groups', async () => {
-      const fakeTabs = [{ id: 'tab-1', url: 'https://example.com' }];
+      const fakeTabs = [{ id: 'tab-1', url: 'http://localhost:3000' }];
       const fakeGroups = [{ groupId: 'g1', name: 'Work' }];
       vi.mocked(ctx.tabManager.listTabs).mockReturnValue(fakeTabs as any);
       vi.mocked(ctx.tabManager.listGroups).mockReturnValue(fakeGroups as any);

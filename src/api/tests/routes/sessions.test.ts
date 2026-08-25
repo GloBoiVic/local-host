@@ -145,7 +145,7 @@ describe('Session Routes', () => {
         .post('/device/emulate')
         .send({ device: 'iPhone 14' });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('No active tab');
     });
 
@@ -181,7 +181,7 @@ describe('Session Routes', () => {
         .post('/device/reset')
         .send({});
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('No active tab');
     });
 

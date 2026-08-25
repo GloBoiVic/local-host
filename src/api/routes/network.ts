@@ -3,6 +3,7 @@ import type { RouteContext } from '../context';
 import { resolveRequestedTab } from '../context';
 import type { Tab } from '../../tabs/manager';
 import { handleRouteError } from '../../utils/errors';
+import { authorizePageOperation } from '../../policy/guard';
 
 interface EffectiveTabTarget {
   requestedTabId: string | null;
@@ -66,6 +67,10 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
       const limit = parseInt(req.query.limit as string) || 100;
       const domain = req.query.domain as string | undefined;
       const type = req.query.type as string | undefined;
@@ -85,6 +90,10 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
       const apis = target.tab
         ? ctx.networkInspector.getApis({ tabId: target.tab.id, wcId: target.tab.webContentsId })
         : {};
@@ -101,6 +110,10 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
       const domains = target.tab
         ? ctx.networkInspector.getDomains({ tabId: target.tab.id, wcId: target.tab.webContentsId })
         : [];
@@ -116,6 +129,10 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
       const limit = parseInt(req.query.limit as string) || 100;
       const domain = req.query.domain as string | undefined;
@@ -140,7 +157,15 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
-      if (!target.tab) {
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
+            {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
+if (!target.tab) {
         res.status(404).json({ error: 'No active tab' });
         return;
       }

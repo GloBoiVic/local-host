@@ -3,6 +3,7 @@ import type { RouteContext } from '../context';
 import { resolveRequestedTab } from '../context';
 import type { Tab } from '../../tabs/manager';
 import { handleRouteError } from '../../utils/errors';
+import { authorizePageOperation } from '../../policy/guard';
 import { DEFAULT_TIMEOUT_MS } from '../../utils/constants';
 
 /** Maximum allowed expression length for evaluation endpoints (1 MB) */
@@ -71,6 +72,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
 
       const managerStatus = ctx.devToolsManager.getStatus();
       const scopedStatus = target.tab
@@ -104,6 +109,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
       const level = req.query.level as string | undefined;
       const sinceId = req.query.since_id ? parseInt(req.query.since_id as string) : undefined;
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
@@ -125,9 +134,14 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
   router.get('/devtools/console/errors', (req: Request, res: Response) => {
     try {
       const target = resolveEffectiveTabTarget(ctx, req, { allowQuery: true });
+      console.log('devtools console/errors target', JSON.stringify(target), 'headers', req.headers['x-tab-id']);
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
       const errors = target.tab
@@ -146,6 +160,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
       sendRequestedTabNotFound(res, target.requestedTabId);
       return;
     }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
     if (!target.tab) {
       res.status(404).json({ error: 'No active tab' });
       return;
@@ -161,6 +179,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
       const domain = req.query.domain as string | undefined;
@@ -196,6 +218,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
       if (!target.tab) {
         res.status(404).json({ error: 'No active tab' });
         return;
@@ -221,6 +247,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
       sendRequestedTabNotFound(res, target.requestedTabId);
       return;
     }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
     if (!target.tab) {
       res.status(404).json({ error: 'No active tab' });
       return;
@@ -236,6 +266,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
       const { selector, maxResults = 10 } = req.body;
       if (!selector) { res.status(400).json({ error: 'selector required' }); return; }
@@ -258,6 +292,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
       const { expression, maxResults = 10 } = req.body;
       if (!expression) { res.status(400).json({ error: 'expression required' }); return; }
       if (!target.tab) {
@@ -279,6 +317,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
       if (!target.tab) {
         res.status(404).json({ error: 'No active tab' });
         return;
@@ -297,6 +339,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
       if (!target.tab) {
         res.status(404).json({ error: 'No active tab' });
@@ -320,6 +366,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
       let { expression } = req.body;
       const { returnByValue = true, awaitPromise = true } = req.body;
@@ -367,6 +417,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
+      }
       const { method, params } = req.body;
       if (!method) { res.status(400).json({ error: 'method required' }); return; }
       if (!target.tab) {
@@ -387,6 +441,10 @@ export function registerDevtoolsRoutes(router: Router, ctx: RouteContext): void 
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
       const { selector } = req.body;
       if (!selector) { res.status(400).json({ error: 'selector required' }); return; }

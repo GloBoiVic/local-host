@@ -2,6 +2,8 @@ import type { Router, Request, Response } from 'express';
 import type { RouteContext} from '../context';
 import { getActiveWC, getSessionWC, agentIdFromRequest } from '../context';
 import { handleRouteError } from '../../utils/errors';
+import { authorizePageOperation, authorizeAgentNavigation } from '../../policy/guard';
+import { resolveRequestedTab } from '../context';
 import { DEFAULT_TIMEOUT_MS } from '../../utils/constants';
 import { domainKeyFromUrl } from '../../security/agent-trust';
 
@@ -70,8 +72,14 @@ export function registerContentRoutes(router: Router, ctx: RouteContext): void {
   // CONTENT EXTRACTION
   // ═══════════════════════════════════════════════
 
-  router.post('/content/extract', async (_req: Request, res: Response) => {
+  router.post('/content/extract', async (req: Request, res: Response) => {
     try {
+      {
+        const _tmp = (() => { try { const t = resolveRequestedTab(ctx, req); return { tab: t.tab, requestedTabId: t.requestedTabId }; } catch { return { tab: ctx.tabManager.getActiveTab(), requestedTabId: null }; } })();
+        const _tgt = _tmp.tab ? _tmp : { tab: ctx.tabManager.getActiveTab(), requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _tgt);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
       const wc = await getActiveWC(ctx);
       if (!wc) {
         res.status(500).json({ error: 'No active tab' });
@@ -88,6 +96,10 @@ export function registerContentRoutes(router: Router, ctx: RouteContext): void {
   router.post('/content/extract/url', async (req: Request, res: Response) => {
     try {
       const { url } = req.body;
+      if (typeof url === 'string' && url) {
+        const navAuth = authorizeAgentNavigation(url);
+        if (!navAuth.allowed) { res.status(403).json({ error: navAuth.reason, code: navAuth.code, trust: navAuth.trust, url }); return; }
+      }
       if (!url) {
         res.status(400).json({ error: 'url required' });
         return;

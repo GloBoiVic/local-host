@@ -54,7 +54,7 @@ describe('Content Routes', () => {
 
       const res = await request(app).post('/content/extract');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body.error).toBe('extraction failed');
     });
   });

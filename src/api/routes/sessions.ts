@@ -2,6 +2,8 @@ import type { Router, Request, Response } from 'express';
 import type { RouteContext} from '../context';
 import { getSessionPartition, getSessionWC } from '../context';
 import { handleRouteError } from '../../utils/errors';
+import { authorizePageOperation, authorizeAgentNavigation } from '../../policy/guard';
+import { resolveRequestedTab } from '../context';
 
 const SESSION_FETCH_TIMEOUT_MS = 15000;
 const SESSION_FETCH_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
@@ -33,6 +35,11 @@ export function registerSessionRoutes(router: Router, ctx: RouteContext): void {
 
   router.post('/device/emulate', async (req: Request, res: Response) => {
     try {
+      const _tgt2 = { tab: ctx.tabManager.getActiveTab(), requestedTabId: null };
+      {
+        const auth = authorizePageOperation(ctx, _tgt2);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
       const wc = await getSessionWC(ctx, req);
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
 
@@ -87,6 +94,10 @@ export function registerSessionRoutes(router: Router, ctx: RouteContext): void {
 
   router.post('/sessions/create', async (req: Request, res: Response) => {
     const { name, url } = req.body;
+    if (typeof url === 'string' && url) {
+      const navAuth = authorizeAgentNavigation(url);
+      if (!navAuth.allowed) { res.status(403).json({ error: navAuth.reason, code: navAuth.code, trust: navAuth.trust, url }); return; }
+    }
     if (!name) { res.status(400).json({ error: 'name required' }); return; }
     try {
       const sess = ctx.sessionManager.create(name);
@@ -224,6 +235,12 @@ export function registerSessionRoutes(router: Router, ctx: RouteContext): void {
           : undefined;
 
       const wc = requestedTabId ? ctx.tabManager.getWebContents(requestedTabId) : await getSessionWC(ctx, req);
+      {
+        const _tmp = (() => { try { resolveRequestedTab(ctx, req); const tab = requestedTabId ? ctx.tabManager.getTab(requestedTabId) : ctx.tabManager.getActiveTab(); return { tab, requestedTabId: requestedTabId ?? null }; } catch { return { tab: ctx.tabManager.getActiveTab(), requestedTabId: null }; } })();
+        const _tgt = _tmp.tab ? _tmp : { tab: ctx.tabManager.getActiveTab(), requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _tgt);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
       if (!wc) {
         res.status(500).json({ error: 'No active tab' });
         return;
@@ -347,6 +364,11 @@ export function registerSessionRoutes(router: Router, ctx: RouteContext): void {
 
   router.get('/sessions/auth-headers', async (req: Request, res: Response) => {
     try {
+      {
+        const _tgt = { tab: ctx.tabManager.getActiveTab(), requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _tgt);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
       const wc = await getSessionWC(ctx, req);
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
 

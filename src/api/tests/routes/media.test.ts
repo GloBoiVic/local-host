@@ -674,7 +674,7 @@ describe('Media Routes', () => {
 
       const res = await request(app).post('/screenshot/annotated').send({});
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body).toEqual({ ok: false, error: 'capture failed' });
     });
 
@@ -723,7 +723,7 @@ describe('Media Routes', () => {
 
       const res = await request(app).post('/screenshot/application').send({});
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body).toEqual({ ok: false, error: 'capture failed' });
     });
 

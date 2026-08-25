@@ -32,7 +32,7 @@ export function createMockWebContents(id = 1) {
     sendInputEvent: vi.fn(),
     isDestroyed: vi.fn().mockReturnValue(false),
     insertCSS: vi.fn().mockResolvedValue(''),
-    getURL: vi.fn().mockReturnValue('https://example.com'),
+    getURL: vi.fn().mockReturnValue('http://localhost:3000'),
     close: vi.fn(),
   };
 }
@@ -68,7 +68,7 @@ export function createMockContext(): RouteContext {
         {
           id: 'tab-1',
           webContentsId: 100,
-          url: 'https://example.com',
+          url: 'http://localhost:3000',
           title: 'Example',
           active: true,
           source: 'user',
@@ -85,7 +85,7 @@ export function createMockContext(): RouteContext {
       getActiveTab: vi.fn().mockReturnValue({
         id: 'tab-1',
         webContentsId: 100,
-        url: 'https://example.com',
+        url: 'http://localhost:3000',
         title: 'Example',
         active: true,
         source: 'user',
@@ -96,7 +96,7 @@ export function createMockContext(): RouteContext {
           return {
             id: 'tab-1',
             webContentsId: 100,
-            url: 'https://example.com',
+            url: 'http://localhost:3000',
             title: 'Example',
             active: true,
             source: 'user',

@@ -1,6 +1,7 @@
 import type { Router, Request, Response } from 'express';
 import { webContents } from 'electron';
 import type { RouteContext } from '../context';
+import { authorizeAgentNavigation } from '../../policy/guard';
 import { handleRouteError } from '../../utils/errors';
 import { normalizeTabSource } from '../../tabs/context';
 
@@ -11,6 +12,15 @@ import { normalizeTabSource } from '../../tabs/context';
  */
 export function registerTabRoutes(router: Router, ctx: RouteContext): void {
   router.post('/tabs/open', async (req: Request, res: Response) => {
+    {
+      const rawUrl = (req.body?.url ?? 'about:blank') as string;
+      // about:blank (default) should be allowed as initial navigation? No - per correction, about:blank is REMOTE -> deny? But tabs/open default is about:blank for human shell.
+      // For API, default about:blank is REMOTE -> will be denied. Keep behavior: only check if url explicitly provided and not about:blank.
+      if (typeof rawUrl === 'string' && rawUrl !== 'about:blank') {
+        const navAuth = authorizeAgentNavigation(rawUrl);
+        if (!navAuth.allowed) { res.status(403).json({ error: navAuth.reason, code: navAuth.code, trust: navAuth.trust, url: rawUrl }); return; }
+      }
+    }
     const {
       url = 'about:blank',
       groupId,

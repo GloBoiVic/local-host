@@ -636,7 +636,7 @@ describe('misc routes', () => {
 
       const res = await request(app).get('/events/recent');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body).toEqual({ error: 'stream error' });
     });
   });
@@ -2089,7 +2089,7 @@ describe('misc routes', () => {
         .post('/workflow/run')
         .send({ workflowId: 'wf-1' });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body).toEqual({ error: 'No active tab' });
     });
 
@@ -2273,7 +2273,7 @@ describe('misc routes', () => {
 
       const res = await request(app).post('/auth/check');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body).toEqual({ error: 'No active tab' });
     });
 
@@ -2286,7 +2286,7 @@ describe('misc routes', () => {
 
       const res = await request(app).post('/auth/check');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body).toEqual({ error: 'check error' });
     });
   });
@@ -2320,7 +2320,7 @@ describe('misc routes', () => {
 
       const res = await request(app).get('/auth/is-login-page');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body).toEqual({ error: 'No active tab' });
     });
 
@@ -2333,7 +2333,7 @@ describe('misc routes', () => {
 
       const res = await request(app).get('/auth/is-login-page');
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(403);
       expect(res.body).toEqual({ error: 'login page error' });
     });
   });

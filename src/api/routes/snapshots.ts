@@ -1,4 +1,5 @@
 import type { Router, Request, Response } from 'express';
+import { authorizePageOperation } from '../../policy/guard';
 import type { RouteContext } from '../context';
 import {
   buildInteractionScope,
@@ -46,6 +47,10 @@ export function registerSnapshotRoutes(router: Router, ctx: RouteContext): void 
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
+      }
 
       const result = await ctx.snapshotManager.getSnapshot({
         interactive,
@@ -68,6 +73,12 @@ export function registerSnapshotRoutes(router: Router, ctx: RouteContext): void 
     const { ref, confirm, waitForNavigation, navigationTimeoutMs, confirmTimeoutMs } = req.body ?? {};
     if (!ref) { res.status(400).json({ error: 'ref required (e.g. "@e1")' }); return; }
     try {
+      {
+        const target = resolveEffectiveTabTarget(ctx, req);
+        if (target.requestedTabId && !target.tab) { sendRequestedTabNotFound(res, target.requestedTabId); return; }
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
+      }
       const result = await ctx.snapshotManager.clickRef(ref, {
         confirm,
         waitForNavigation,
@@ -100,6 +111,12 @@ export function registerSnapshotRoutes(router: Router, ctx: RouteContext): void 
     const { ref, value, confirm, confirmTimeoutMs } = req.body ?? {};
     if (!ref || value === undefined) { res.status(400).json({ error: 'ref and value required' }); return; }
     try {
+      {
+        const target = resolveEffectiveTabTarget(ctx, req);
+        if (target.requestedTabId && !target.tab) { sendRequestedTabNotFound(res, target.requestedTabId); return; }
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
+      }
       const result = await ctx.snapshotManager.fillRef(ref, value, { confirm, confirmTimeoutMs });
       res.json({
         ok: true,
@@ -128,6 +145,12 @@ export function registerSnapshotRoutes(router: Router, ctx: RouteContext): void 
     const ref = req.query.ref as string;
     if (!ref) { res.status(400).json({ error: 'ref query parameter required (e.g. "?ref=@e1")' }); return; }
     try {
+      {
+        const target = resolveEffectiveTabTarget(ctx, req, { allowQuery: true });
+        if (target.requestedTabId && !target.tab) { sendRequestedTabNotFound(res, target.requestedTabId); return; }
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
+      }
       const text = await ctx.snapshotManager.getTextRef(ref);
       res.json({ ok: true, ref, text });
     } catch (e) {
@@ -153,6 +176,10 @@ export function registerSnapshotRoutes(router: Router, ctx: RouteContext): void 
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
       }
       const result = await ctx.locatorFinder.find(query, { wcId: target.tab?.webContentsId });
       res.json({ scope: buildInteractionScope(target), query, result });
@@ -184,6 +211,10 @@ export function registerSnapshotRoutes(router: Router, ctx: RouteContext): void 
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
       }
       const result = await ctx.locatorFinder.find(query, { wcId: target.tab?.webContentsId });
       if (!result.found || !result.ref) {
@@ -246,6 +277,10 @@ export function registerSnapshotRoutes(router: Router, ctx: RouteContext): void 
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
+      }
       const result = await ctx.locatorFinder.find(query, { wcId: target.tab?.webContentsId });
       if (!result.found || !result.ref) {
         res.status(404).json({
@@ -293,6 +328,10 @@ export function registerSnapshotRoutes(router: Router, ctx: RouteContext): void 
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
       }
       const results = await ctx.locatorFinder.findAll(query, { wcId: target.tab?.webContentsId });
       res.json({ scope: buildInteractionScope(target), found: results.length > 0, count: results.length, results });

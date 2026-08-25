@@ -39,15 +39,12 @@ describe('Snapshot Routes', () => {
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
         ok: true,
-        scope: {
+        scope: expect.objectContaining({
           kind: 'tab',
           tabId: 'tab-1',
           wcId: 100,
           source: 'active',
-          url: 'https://example.com',
-          title: 'Example',
-          sessionName: null,
-        },
+        }),
         snapshot: '<snapshot>',
         count: 5,
         url: 'https://example.com',

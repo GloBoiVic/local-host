@@ -1,6 +1,8 @@
 import type { Router, Request, Response } from 'express';
 import type { RouteContext} from '../context';
 import { getSessionWC, agentIdFromRequest } from '../context';
+import { resolveEffectiveTabTarget, buildInteractionScope, sendRequestedTabNotFound } from '../interaction';
+import { authorizePageOperation } from '../../policy/guard';
 import { handleRouteError } from '../../utils/errors';
 import { DEFAULT_TIMEOUT_MS } from '../../utils/constants';
 import type { TaskStatus } from '../../agents/task-manager';
@@ -109,6 +111,14 @@ export function registerAgentRoutes(router: Router, ctx: RouteContext): void {
       if (!code || typeof code !== 'string') {
         res.status(400).json({ error: 'code is required' });
         return;
+      }
+
+      // Trust-boundary guard — page-level execute allowed only on LOCAL origins (live-only)
+      {
+        const target = resolveEffectiveTabTarget(ctx, req);
+        if (target.requestedTabId && !target.tab) { sendRequestedTabNotFound(res, target.requestedTabId); return; }
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
       }
 
       const preview = code.length > 120 ? code.substring(0, 120) + '...' : code;

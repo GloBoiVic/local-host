@@ -10,6 +10,7 @@ import { wingmanAlert } from '../../notifications/alert';
 import { humanizedClick, humanizedType } from '../../input/humanized';
 import { captureNavigationState, hasObservablePageChange, readPageState } from '../../interaction/page-state';
 import { handleRouteError } from '../../utils/errors';
+import { authorizeAgentNavigation, authorizePageOperation } from '../../policy/guard';
 import { DEFAULT_TIMEOUT_MS } from '../../utils/constants';
 import { isSafeNavigationUrl, resolvePathInAllowedRoots } from '../../utils/security';
 import { createRateLimitMiddleware } from '../rate-limit';
@@ -94,6 +95,10 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
       res.status(400).json({ error: 'Unsafe URL scheme or private/loopback host', url });
       return;
     }
+    {
+      const navAuth = authorizeAgentNavigation(url);
+      if (!navAuth.allowed) { res.status(403).json({ error: navAuth.reason, code: navAuth.code, trust: navAuth.trust, url }); return; }
+    }
     try {
       const sessionName = req.headers['x-session'] as string;
       if (sessionName && sessionName !== 'default') {
@@ -142,6 +147,12 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, requestedTab.requestedTabId);
         return;
       }
+      {
+        let _t: any = { tab: requestedTab.tab as any, requestedTabId: requestedTab.requestedTabId };
+        if (!_t.tab && !_t.requestedTabId) _t = { tab: ctx.tabManager.getActiveTab() as any, requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _t);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
 
       const script = buildPageContentScript(settleMs, maxWait, targetLength);
       const content = requestedTab.tab
@@ -159,6 +170,12 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
       if (requestedTab.requestedTabId && !requestedTab.tab) {
         sendRequestedTabNotFound(res, requestedTab.requestedTabId);
         return;
+      }
+      {
+        let _t: any = { tab: requestedTab.tab as any, requestedTabId: requestedTab.requestedTabId };
+        if (!_t.tab && !_t.requestedTabId) _t = { tab: ctx.tabManager.getActiveTab() as any, requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _t);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
       }
 
       const html = requestedTab.tab
@@ -188,6 +205,10 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
       }
       const wc = target.tab ? ctx.tabManager.getWebContents(target.tab.id) : null;
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
@@ -247,6 +268,10 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
       }
       const wc = target.tab ? ctx.tabManager.getWebContents(target.tab.id) : null;
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
@@ -308,6 +333,12 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, requestedTab.requestedTabId);
         return;
       }
+      {
+        let _t: any = { tab: requestedTab.tab as any, requestedTabId: requestedTab.requestedTabId };
+        if (!_t.tab && !_t.requestedTabId) _t = { tab: ctx.tabManager.getActiveTab() as any, requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _t);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
 
       const timeout = new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error('Execution timed out')), DEFAULT_TIMEOUT_MS)
@@ -345,6 +376,12 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
     message: 'Too many screenshot requests. Retry shortly.',
   }), async (req: Request, res: Response) => {
     try {
+      {
+        const _tmp = (() => { try { const t = resolveRequestedTab(ctx, req); return { tab: t.tab, requestedTabId: t.requestedTabId }; } catch { return { tab: ctx.tabManager.getActiveTab(), requestedTabId: null }; } })();
+        const _tgt = _tmp.tab ? _tmp : { tab: ctx.tabManager.getActiveTab(), requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _tgt);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
       const wc = await getSessionWC(ctx, req);
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
       const image = await wc.capturePage();
@@ -415,6 +452,12 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
   router.post('/scroll', async (req: Request, res: Response) => {
     const { direction = 'down', amount = 500, target, selector } = req.body;
     try {
+      {
+        const _tmp = (() => { try { const t = resolveRequestedTab(ctx, req); return { tab: t.tab, requestedTabId: t.requestedTabId }; } catch { return { tab: ctx.tabManager.getActiveTab(), requestedTabId: null }; } })();
+        const _tgt = _tmp.tab ? _tmp : { tab: ctx.tabManager.getActiveTab(), requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _tgt);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
       const wc = await getSessionWC(ctx, req);
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
 
@@ -512,6 +555,10 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
+      }
       const wc = target.tab ? ctx.tabManager.getWebContents(target.tab.id) : null;
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
 
@@ -579,6 +626,10 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
       if (target.requestedTabId && !target.tab) {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
+      }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
       }
       const wc = target.tab ? ctx.tabManager.getWebContents(target.tab.id) : null;
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
@@ -682,6 +733,10 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      {
+        const auth = authorizePageOperation(ctx, target);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildInteractionScope(target) }); return; }
+      }
 
       const code = selector ? `
         new Promise((res, rej) => {
@@ -724,6 +779,12 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, requestedTab.requestedTabId);
         return;
       }
+      {
+        let _t: any = { tab: requestedTab.tab as any, requestedTabId: requestedTab.requestedTabId };
+        if (!_t.tab && !_t.requestedTabId) _t = { tab: ctx.tabManager.getActiveTab() as any, requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _t);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
+      }
 
       const script = `
         Array.from(document.querySelectorAll('a[href]')).map(a => ({
@@ -755,6 +816,12 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
       if (requestedTab.requestedTabId && !requestedTab.tab) {
         sendRequestedTabNotFound(res, requestedTab.requestedTabId);
         return;
+      }
+      {
+        let _t: any = { tab: requestedTab.tab as any, requestedTabId: requestedTab.requestedTabId };
+        if (!_t.tab && !_t.requestedTabId) _t = { tab: ctx.tabManager.getActiveTab() as any, requestedTabId: null };
+        const auth = authorizePageOperation(ctx, _t);
+        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url }); return; }
       }
 
       const script = `

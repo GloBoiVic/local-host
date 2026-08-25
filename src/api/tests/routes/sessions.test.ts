@@ -145,7 +145,7 @@ describe('Session Routes', () => {
         .post('/device/emulate')
         .send({ device: 'iPhone 14' });
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(500);
       expect(res.body.error).toBe('No active tab');
     });
 
@@ -181,7 +181,7 @@ describe('Session Routes', () => {
         .post('/device/reset')
         .send({});
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(500);
       expect(res.body.error).toBe('No active tab');
     });
 
@@ -268,23 +268,33 @@ describe('Session Routes', () => {
         name: 'research',
         partition: 'persist:research',
       } as any);
-      const fakeTab = { id: 'tab-new', url: 'https://example.com' };
+      const fakeTab = { id: 'tab-new', url: 'http://localhost:3000' };
       vi.mocked(ctx.tabManager.openTab).mockResolvedValueOnce(fakeTab as any);
 
       const res = await request(app)
         .post('/sessions/create')
-        .send({ name: 'research', url: 'https://example.com' });
+        .send({ name: 'research', url: 'http://localhost:3000' });
 
       expect(res.status).toBe(200);
       expect(res.body.ok).toBe(true);
       expect(res.body.name).toBe('research');
       expect(res.body.tab).toEqual(fakeTab);
       expect(ctx.tabManager.openTab).toHaveBeenCalledWith(
-        'https://example.com',
+        'http://localhost:3000',
         undefined,
         'wingman',
         'persist:research',
       );
+    });
+
+    it('rejects REMOTE URL for session tab (trust boundary)', async () => {
+      const res = await request(app)
+        .post('/sessions/create')
+        .send({ name: 'research', url: 'https://example.com' });
+
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('origin_not_local');
+      expect(ctx.tabManager.openTab).not.toHaveBeenCalled();
     });
 
     it('returns 400 when name is missing', async () => {
@@ -551,7 +561,7 @@ describe('Session Routes', () => {
         ok: true,
         status: 200,
         statusText: 'OK',
-        url: 'https://example.com/api/me',
+        url: 'http://localhost:3000/api/me',
         headers: { 'content-type': 'application/json' },
         body: { id: 'u1' },
         responseType: 'json',
@@ -567,13 +577,13 @@ describe('Session Routes', () => {
         ok: true,
         status: 200,
         statusText: 'OK',
-        url: 'https://example.com/api/me',
+        url: 'http://localhost:3000/api/me',
         headers: { 'content-type': 'application/json' },
         body: { id: 'u1' },
         responseType: 'json',
       });
       expect(mockWC.executeJavaScript).toHaveBeenCalledTimes(1);
-      expect(vi.mocked(mockWC.executeJavaScript).mock.calls[0]?.[0]).toContain('"url":"https://example.com/api/me"');
+      expect(vi.mocked(mockWC.executeJavaScript).mock.calls[0]?.[0]).toContain('"url":"http://localhost:3000/api/me"');
       expect(vi.mocked(mockWC.executeJavaScript).mock.calls[0]?.[0]).toContain('"method":"GET"');
     });
 

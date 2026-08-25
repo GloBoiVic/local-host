@@ -99,7 +99,7 @@ describe('Devtools Routes', () => {
 
       const res = await request(app).get('/devtools/status');
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
       expect(res.body.scope).toEqual({ kind: 'tab', tabId: null, wcId: null, source: 'active' });
       expect(res.body.attached).toBe(false);
       expect(res.body.console).toEqual({ entries: 0, errors: 0, lastId: 0 });
@@ -192,7 +192,7 @@ describe('Devtools Routes', () => {
 
       const res = await request(app).get('/devtools/console');
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
       expect(res.body.entries).toEqual([]);
       expect(res.body.counts).toEqual({ log: 0, info: 0, warn: 0, error: 0, debug: 0 });
       expect(res.body.total).toBe(0);
@@ -241,7 +241,7 @@ describe('Devtools Routes', () => {
 
       const res = await request(app).get('/devtools/console/errors');
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
       expect(res.body.errors).toEqual([]);
       expect(res.body.total).toBe(0);
       expect(ctx.devToolsManager.getConsoleErrors).not.toHaveBeenCalled();
@@ -372,7 +372,7 @@ describe('Devtools Routes', () => {
 
       const res = await request(app).get('/devtools/network');
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
       expect(res.body.entries).toEqual([]);
       expect(res.body.total).toBe(0);
       expect(ctx.devToolsManager.getNetworkEntries).not.toHaveBeenCalled();

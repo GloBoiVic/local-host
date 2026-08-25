@@ -146,7 +146,7 @@ describe('Awareness Routes', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.tab).toBeDefined();
-      expect(res.body.tab.url).toBe('https://example.com');
+      expect(res.body.tab.url).toBe('http://localhost:3000');
       expect(res.body.activity).toBeDefined();
       expect(res.body.idle_seconds).toBeDefined();
     });

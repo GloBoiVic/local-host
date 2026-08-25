@@ -67,7 +67,7 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
-      {
+      if (target.tab) {
         const auth = authorizePageOperation(ctx, target);
         if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
@@ -90,7 +90,7 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
-      {
+      if (target.tab) {
         const auth = authorizePageOperation(ctx, target);
         if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
@@ -110,7 +110,7 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
-      {
+      if (target.tab) {
         const auth = authorizePageOperation(ctx, target);
         if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
@@ -130,7 +130,7 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
-      {
+      if (target.tab) {
         const auth = authorizePageOperation(ctx, target);
         if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
       }
@@ -157,17 +157,13 @@ export function registerNetworkRoutes(router: Router, ctx: RouteContext): void {
         sendRequestedTabNotFound(res, target.requestedTabId);
         return;
       }
+      if (!target.tab) {
+        res.status(404).json({ error: 'No active tab' });
+        return;
+      }
       {
         const auth = authorizePageOperation(ctx, target);
         if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
-      }
-            {
-        const auth = authorizePageOperation(ctx, target);
-        if (!auth.allowed) { res.status(403).json({ error: auth.reason, code: auth.code, trust: auth.trust, url: auth.url, scope: buildTabScope(target) }); return; }
-      }
-if (!target.tab) {
-        res.status(404).json({ error: 'No active tab' });
-        return;
       }
       ctx.networkInspector.clear(target.tab.id);
       res.json({ ok: true, scope: buildTabScope(target) });

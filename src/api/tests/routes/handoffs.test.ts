@@ -68,7 +68,7 @@ describe('Handoff Routes', () => {
         attentionLevel: 'action',
         workspaceName: 'AI Workspace',
         tabTitle: 'Example',
-        tabUrl: 'https://example.com',
+        tabUrl: 'http://localhost:3000',
       }));
     });
 

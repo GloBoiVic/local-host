@@ -674,7 +674,7 @@ describe('Media Routes', () => {
 
       const res = await request(app).post('/screenshot/annotated').send({});
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(500);
       expect(res.body).toEqual({ ok: false, error: 'capture failed' });
     });
 
@@ -699,7 +699,7 @@ describe('Media Routes', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ ok: true, path: '/tmp/application.png' });
-      expect(ctx.drawManager.captureApplicationScreenshot).toHaveBeenCalledWith('https://example.com');
+      expect(ctx.drawManager.captureApplicationScreenshot).toHaveBeenCalledWith('http://localhost:3000');
     });
 
     it('falls back to tandem window url when no active tab exists', async () => {
@@ -723,7 +723,7 @@ describe('Media Routes', () => {
 
       const res = await request(app).post('/screenshot/application').send({});
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(500);
       expect(res.body).toEqual({ ok: false, error: 'capture failed' });
     });
 
@@ -752,7 +752,7 @@ describe('Media Routes', () => {
       expect(res.body).toEqual({ ok: true, path: '/tmp/region.png' });
       expect(ctx.drawManager.captureRegionScreenshot).toHaveBeenCalledWith(
         { x: 12, y: 34, width: 320, height: 180 },
-        'https://example.com',
+        'http://localhost:3000',
       );
     });
 

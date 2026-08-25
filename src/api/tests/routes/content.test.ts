@@ -54,13 +54,13 @@ describe('Content Routes', () => {
 
       const res = await request(app).post('/content/extract');
 
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(500);
       expect(res.body.error).toBe('extraction failed');
     });
   });
 
   describe('POST /content/extract/url', () => {
-    it('extracts content from a given URL', async () => {
+    it('extracts content from a given URL — REMOTE denied (trust boundary)', async () => {
       const fakeContent = { title: 'Remote', text: 'Remote content', url: 'https://remote.com' };
       vi.mocked(ctx.contentExtractor.extractFromURL).mockResolvedValue(fakeContent as any);
 
@@ -68,9 +68,22 @@ describe('Content Routes', () => {
         .post('/content/extract/url')
         .send({ url: 'https://remote.com' });
 
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('origin_not_local');
+      expect(ctx.contentExtractor.extractFromURL).not.toHaveBeenCalled();
+    });
+
+    it('extracts content from LOCAL URL', async () => {
+      const fakeContent = { title: 'Local', text: 'Local content', url: 'http://localhost:3000/page' };
+      vi.mocked(ctx.contentExtractor.extractFromURL).mockResolvedValue(fakeContent as any);
+
+      const res = await request(app)
+        .post('/content/extract/url')
+        .send({ url: 'http://localhost:3000/page' });
+
       expect(res.status).toBe(200);
       expect(res.body).toEqual(fakeContent);
-      expect(ctx.contentExtractor.extractFromURL).toHaveBeenCalledWith('https://remote.com', ctx.headlessManager);
+      expect(ctx.contentExtractor.extractFromURL).toHaveBeenCalledWith('http://localhost:3000/page', ctx.headlessManager);
     });
 
     it('returns 400 when url is missing', async () => {
@@ -82,15 +95,27 @@ describe('Content Routes', () => {
       expect(res.body.error).toBe('url required');
     });
 
-    it('returns 500 when extractFromURL throws', async () => {
+    it('returns 500 when extractFromURL throws (LOCAL url)', async () => {
+      vi.mocked(ctx.contentExtractor.extractFromURL).mockRejectedValueOnce(new Error('fetch failed'));
+
+      const res = await request(app)
+        .post('/content/extract/url')
+        .send({ url: 'http://localhost:3000/bad' });
+
+      expect(res.status).toBe(500);
+      expect(res.body.error).toBe('fetch failed');
+    });
+
+    it('returns 403 when extractFromURL target is REMOTE even if it would throw', async () => {
       vi.mocked(ctx.contentExtractor.extractFromURL).mockRejectedValueOnce(new Error('fetch failed'));
 
       const res = await request(app)
         .post('/content/extract/url')
         .send({ url: 'https://bad.com' });
 
-      expect(res.status).toBe(500);
-      expect(res.body.error).toBe('fetch failed');
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('origin_not_local');
+      expect(ctx.contentExtractor.extractFromURL).not.toHaveBeenCalled();
     });
   });
 

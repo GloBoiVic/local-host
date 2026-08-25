@@ -6,6 +6,14 @@ import { API_PORT, WEBHOOK_PORT } from '../utils/constants';
 import { createLogger } from '../utils/logger';
 import { ConfigValidationError, normalizeApiPort, parseApiPort } from './api-endpoints';
 
+const LOOPBACK_API_LISTEN_HOST = '127.0.0.1';
+
+function normalizeApiListenHost(_value: unknown): string {
+  // The only supported value is loopback; all missing, legacy, and external
+  // values converge on the same safe endpoint.
+  return LOOPBACK_API_LISTEN_HOST;
+}
+
 import { detectOpenClaw } from '../utils/openclaw-detect';
 const log = createLogger('ConfigManager');
 
@@ -138,7 +146,7 @@ const DEFAULT_CONFIG: TandemConfig = {
     agentName: 'Wingman',
     agentDisplayName: 'AI Wingman',
     quickLinks: DEFAULT_QUICK_LINKS,
-    apiListenHost: '0.0.0.0',
+    apiListenHost: LOOPBACK_API_LISTEN_HOST,
     apiPort: API_PORT,
   },
   screenshots: {
@@ -325,6 +333,7 @@ export class ConfigManager {
     try {
       if (fs.existsSync(this.configPath)) {
         const raw = JSON.parse(fs.readFileSync(this.configPath, 'utf-8'));
+        let apiListenHostMigrated = false;
         // Backward compat: migrate old kees* config keys
         if (raw.general) {
           if (raw.general.keesPanelPosition && !raw.general.wingmanPanelPosition) {
@@ -336,16 +345,20 @@ export class ConfigManager {
           if (raw.general.startPage === 'kees') {
             raw.general.startPage = 'wingman';
           }
-          // Migrate apiListenHost: old default was 127.0.0.1 which blocks remote agent pairing.
-          // New default is 0.0.0.0 (local + remote simultaneously).
-          if (raw.general.apiListenHost === '127.0.0.1') {
-            raw.general.apiListenHost = '0.0.0.0';
+          // Normalize the listen host to the loopback-only security boundary.
+          if (!Object.prototype.hasOwnProperty.call(raw.general, 'apiListenHost') || raw.general.apiListenHost !== LOOPBACK_API_LISTEN_HOST) {
+            raw.general.apiListenHost = LOOPBACK_API_LISTEN_HOST;
+            apiListenHostMigrated = true;
           }
           delete raw.general.keesPanelPosition;
           delete raw.general.keesPanelDefaultOpen;
         }
         const merged = this.deepMerge(DEFAULT_CONFIG as unknown as Record<string, unknown>, raw) as unknown as TandemConfig;
-        return this.normalizeConfig(merged);
+        const normalized = this.normalizeConfig(merged);
+        if (apiListenHostMigrated) {
+          fs.writeFileSync(this.configPath, JSON.stringify(normalized, null, 2));
+        }
+        return normalized;
       }
     } catch (e) {
       log.warn('Config file corrupted, using defaults:', e instanceof Error ? e.message : String(e));
@@ -389,6 +402,7 @@ export class ConfigManager {
       ...config,
       general: {
         ...config.general,
+        apiListenHost: normalizeApiListenHost(config.general.apiListenHost),
         apiPort: normalizeApiPort(config.general.apiPort),
         quickLinks: this.normalizeQuickLinks(config.general.quickLinks),
       },

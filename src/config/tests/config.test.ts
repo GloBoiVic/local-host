@@ -46,6 +46,7 @@ describe('ConfigManager', () => {
       expect(config.general.activeBackend).toBe('tandem');
       expect(config.general.agentName).toBe('Wingman');
       expect(config.general.agentDisplayName).toBe('AI Wingman');
+      expect(config.general.apiListenHost).toBe('127.0.0.1');
       expect(config.general.apiPort).toBe(8765);
       expect(config.general.quickLinks).toHaveLength(6);
       expect(config.general.quickLinks[0]).toMatchObject({
@@ -290,7 +291,22 @@ describe('ConfigManager', () => {
       expect(config.general.startPage).toBe('wingman');
     });
 
-    it('migrates apiListenHost from 127.0.0.1 to 0.0.0.0', () => {
+    it.each([undefined, '0.0.0.0', '::', '192.168.1.20', 1234])('normalizes missing or external apiListenHost %s to loopback', (apiListenHost) => {
+      const savedConfig = JSON.stringify({
+        general: apiListenHost === undefined ? {} : { apiListenHost },
+      });
+      vi.mocked(fs.existsSync).mockReturnValue(true);
+      vi.mocked(fs.readFileSync).mockReturnValue(savedConfig);
+
+      const cm = new ConfigManager();
+      const config = cm.getConfig();
+      expect(config.general.apiListenHost).toBe('127.0.0.1');
+      expect(fs.writeFileSync).toHaveBeenCalledTimes(1);
+      const written = JSON.parse(vi.mocked(fs.writeFileSync).mock.calls[0][1] as string);
+      expect(written.general.apiListenHost).toBe('127.0.0.1');
+    });
+
+    it('preserves loopback apiListenHost without rewriting the config', () => {
       const savedConfig = JSON.stringify({
         general: { apiListenHost: '127.0.0.1' },
       });
@@ -299,25 +315,28 @@ describe('ConfigManager', () => {
 
       const cm = new ConfigManager();
       const config = cm.getConfig();
-      expect(config.general.apiListenHost).toBe('0.0.0.0');
+      expect(config.general.apiListenHost).toBe('127.0.0.1');
+      expect(fs.writeFileSync).not.toHaveBeenCalled();
     });
 
-    it('preserves apiListenHost when already 0.0.0.0', () => {
-      const savedConfig = JSON.stringify({
-        general: { apiListenHost: '0.0.0.0' },
-      });
+    it('defaults apiListenHost to loopback for new installs', () => {
+      const cm = new ConfigManager();
+      const config = cm.getConfig();
+      expect(config.general.apiListenHost).toBe('127.0.0.1');
+    });
+
+    it('does not rewrite an already normalized config on repeated loads', () => {
+      const savedConfig = JSON.stringify({ general: { apiListenHost: '0.0.0.0' } });
       vi.mocked(fs.existsSync).mockReturnValue(true);
       vi.mocked(fs.readFileSync).mockReturnValue(savedConfig);
 
-      const cm = new ConfigManager();
-      const config = cm.getConfig();
-      expect(config.general.apiListenHost).toBe('0.0.0.0');
-    });
+      new ConfigManager();
+      expect(fs.writeFileSync).toHaveBeenCalledTimes(1);
 
-    it('defaults apiListenHost to 0.0.0.0 for new installs', () => {
-      const cm = new ConfigManager();
-      const config = cm.getConfig();
-      expect(config.general.apiListenHost).toBe('0.0.0.0');
+      vi.mocked(fs.writeFileSync).mockClear();
+      vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify({ general: { apiListenHost: '127.0.0.1' } }));
+      new ConfigManager();
+      expect(fs.writeFileSync).not.toHaveBeenCalled();
     });
 
     it('normalizes saved quick links from disk', () => {

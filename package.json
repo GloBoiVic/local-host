@@ -32,6 +32,7 @@
     "build": "tsc && npm run bundle:preload && electron-builder",
     "bundle:preload": "esbuild dist/preload/index.js --bundle --platform=node --external:electron --outfile=dist/preload/index.js --allow-overwrite",
     "mcp": "node dist/mcp/server.js",
+    "mcp:curated": "node dist/mcp/curated-server.js",
     "postinstall": "electron-rebuild -f -w better-sqlite3",
     "rebuild": "electron-rebuild -f -w better-sqlite3",
     "verify": "npm run compile && npm run lint && npm test && npm run check-consistency",

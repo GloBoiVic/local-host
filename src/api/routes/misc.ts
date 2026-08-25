@@ -15,6 +15,7 @@ import { behaviorReplay } from '../../behavior/replay';
 import { createRateLimitMiddleware } from '../rate-limit';
 import { getActorContext, normalizeTabSource } from '../../tabs/context';
 import { buildOwnershipContextForTab } from '../../tabs/runtime-context';
+import { classifyOrigin } from '../../policy/origin';
 
 // Module-level live mode state (was a closure variable in server.ts)
 let liveMode = false;
@@ -30,6 +31,23 @@ export function resetMiscRouteStateForTests(): void {
  * @param ctx - shared manager registry and main BrowserWindow
  */
 export function registerMiscRoutes(router: Router, ctx: RouteContext): void {
+
+  // Curated discovery must qualify each tab from the live WebContents URL;
+  // persisted Tab.url is intentionally never used for eligibility.
+  router.get('/curated/discover-tabs', async (req: Request, res: Response) => {
+    try {
+      const includeRemote = req.query.includeRemote === 'true';
+      const tabs = [];
+      for (const tab of ctx.tabManager.listTabs()) {
+        const wc = ctx.tabManager.getWebContents(tab.id);
+        const url = wc && !wc.isDestroyed() ? wc.getURL() : '';
+        const trust = classifyOrigin(url);
+        if (!includeRemote && trust !== 'local') continue;
+        tabs.push({ id: tab.id, title: tab.title, url, active: tab.active, workspaceId: ctx.workspaceManager.getWorkspaceIdForTab(tab.webContentsId), source: normalizeTabSource(tab.source), local: trust === 'local' });
+      }
+      res.json({ ok: true, tabs, count: tabs.length });
+    } catch (e) { handleRouteError(res, e); }
+  });
 
   // ═══════════════════════════════════════════════
   // STATUS

@@ -133,6 +133,16 @@ export interface TandemAPIOptions {
   registry: ManagerRegistry;
 }
 
+/** Resolve and enforce the loopback-only API bind policy. */
+export function resolveApiListenHost(config: { general?: { apiListenHost?: string } }): string {
+  const configuredHost = config.general?.apiListenHost;
+  if (configuredHost === undefined) return '127.0.0.1';
+  if (configuredHost !== '127.0.0.1') {
+    throw new Error(`Agent API must bind to 127.0.0.1; configured host "${configuredHost}" is not permitted.`);
+  }
+  return configuredHost;
+}
+
 export class TandemAPI {
   private app: express.Application;
   private server: http.Server | null = null;
@@ -623,9 +633,9 @@ export class TandemAPI {
   }
 
   async start(): Promise<void> {
-    // Default: 0.0.0.0 (all interfaces — supports both local and Tailscale remote).
-    // Existing installs with 127.0.0.1 are auto-migrated to 0.0.0.0 on config load.
-    const listenHost = this.registry.configManager.getConfig().general?.apiListenHost ?? '0.0.0.0';
+    // The API is always loopback-only. ConfigManager normalizes persisted host
+    // values, and this resolver remains a fail-closed runtime enforcement.
+    const listenHost = resolveApiListenHost(this.registry.configManager.getConfig());
     return new Promise((resolve, reject) => {
       this.server = this.app.listen(this.port, listenHost, () => {
         if (this.server) {
@@ -635,8 +645,12 @@ export class TandemAPI {
           });
         }
         this.mcpTransportManager.start();
-        const addresses = detectApiAddresses({ apiPort: this.port, apiListenHost: listenHost });
-        writeApiEndpointBootstrap({ apiPort: this.port, apiListenHost: listenHost, addresses });
+        const boundAddress = this.server?.address();
+        const boundPort = typeof boundAddress === 'object' && boundAddress !== null
+          ? boundAddress.port
+          : this.port;
+        const addresses = detectApiAddresses({ apiPort: boundPort, apiListenHost: listenHost });
+        writeApiEndpointBootstrap({ apiPort: boundPort, apiListenHost: listenHost, addresses });
         resolve();
       });
       this.server.on('error', (error: NodeJS.ErrnoException) => {

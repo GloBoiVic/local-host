@@ -148,6 +148,17 @@ describe('isSafeNavigationUrl()', () => {
     expect(isSafeNavigationUrl('http://LOCALHOST')).toBe(false);
   });
 
+  it('accepts policy-approved LOCAL hosts when explicitly enabled', () => {
+    for (const url of [
+      'http://localhost:8765',
+      'https://app.localhost/path',
+      'http://127.0.0.1:3000',
+      'http://[::1]:3000',
+    ]) {
+      expect(isSafeNavigationUrl(url, { allowLocal: true })).toBe(true);
+    }
+  });
+
   it('rejects empty and malformed input', () => {
     expect(isSafeNavigationUrl('')).toBe(false);
     expect(isSafeNavigationUrl('   ')).toBe(false);

@@ -94,7 +94,26 @@ export function registerCuratedAdapters(server: McpServer): void {
     return text({ ok: true, ready: active !== null, activeTab: active });
   });
 
-  server.tool('localhost_interact_open', 'Open an explicit localhost URL, then use read/snapshot to inspect it and verify the result.', { url: z.string() }, async ({ url }) => text({ ok: true, ...(await apiCall('POST', '/tabs/open', { url, source: getMcpSource() })) }));
+  server.tool(
+    'localhost_interact_open',
+    'Open an explicit localhost URL in a new tab. Capture the returned tab ID, reuse it with tabId for later operations, and close temporary tabs explicitly when finished.',
+    {
+      url: z.string(),
+      workspaceId: z.string().optional().describe('Optional workspace ID for the new tab'),
+      focus: z.boolean().optional().default(false).describe('Whether to focus the new tab (default: false)'),
+    },
+    async ({ url, workspaceId, focus = false }) => {
+      const body: AnyRecord = { url, source: getMcpSource(), focus };
+      if (workspaceId !== undefined) body.workspaceId = workspaceId;
+      return text({ ok: true, ...(await apiCall('POST', '/tabs/open', body)) });
+    },
+  );
+  server.tool(
+    'localhost_interact_close',
+    'Close one explicitly selected tab by its tab ID. Do not close by URL or active-tab state.',
+    { tabId: z.string().describe('The explicit tab ID to close') },
+    async ({ tabId: id }) => text({ ok: true, ...(await apiCall('POST', '/tabs/close', { tabId: id })) }),
+  );
   server.tool('localhost_interact_navigate', 'Navigate a selected localhost tab. Follow with read/snapshot and verify; the route rechecks the live origin.', { tabId, url: z.string() }, async ({ tabId: id, url }) => text({ ok: true, ...(await apiCall('POST', '/navigate', { url }, tabHeaders(id))) }));
 
   server.tool('localhost_read_page', 'Read visible localhost text (default 1000 words, hard cap 2000). Scanner warnings/blocks are returned as security metadata; stop on blocked.', { tabId, maxWords: z.number().optional() }, async ({ tabId: id, maxWords }) => {

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { isLocalHostname } from '../policy/origin';
 
 const HTML_ESCAPE_RE = /[&<>"']/g;
 
@@ -90,9 +91,10 @@ export function isPrivateIPv6(hostname: string): boolean {
  * Returns true when `raw` is a http(s) URL whose host is safe to navigate to
  * from an agent-triggered route. Rejects non-web schemes (file/javascript/data/…)
  * and private/loopback/link-local IP literals. DNS hostnames pass through — the
- * 8-layer security shield handles those.
+ * 8-layer security shield handles those. Agent routes may opt into policy-approved
+ * LOCAL hosts; authorization still rejects REMOTE targets after this precheck.
  */
-export function isSafeNavigationUrl(raw: string): boolean {
+export function isSafeNavigationUrl(raw: string, options?: { allowLocal?: boolean }): boolean {
   if (!raw || typeof raw !== 'string') return false;
   const trimmed = raw.trim();
   if (!trimmed) return false;
@@ -107,6 +109,8 @@ export function isSafeNavigationUrl(raw: string): boolean {
 
   const host = rawHost.replace(/^\[/, '').replace(/\]$/, '').toLowerCase();
   if (!host) return false;
+
+  if (options?.allowLocal && isLocalHostname(host)) return true;
   if (host === 'localhost') return false;
 
   if (host.includes(':')) {

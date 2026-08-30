@@ -6,7 +6,7 @@
 ## Project
 
 - **This repo is `local-host`** (`GloBoiVic/local-host`, `local-host@1.11.4`) — a fork of `hydro13/tandem-browser`. Upstream `README.md` still says "Tandem Browser"; the code is authoritative.
-- **Stack:** Electron 41 + TypeScript (strict) + Express on `127.0.0.1:8765` + MCP server (269 tools) + Vitest (v8 coverage). Node >=20.
+- **Stack:** Electron 41 + TypeScript (strict) + Express on `127.0.0.1:8765` + MCP server (270 tools) + Vitest (v8 coverage). Node >=20.
 - **Version + tool count are enforced** by `scripts/check-consistency.js` (run via `npm run verify`). It checks `package.json`, `package-lock.json`, `README.md`, `PROJECT.md`, `docs/index.html`, etc. Trust `src/mcp/tools/` (grep `server.tool(`) and `src/registry.ts` over prose counts.
 - **Entry points:** `src/main.ts` → `src/bootstrap/` → `src/registry.ts` (46 managers). API: `src/api/routes/` (19 files) + `src/api/server.ts`. MCP: `src/mcp/tools/` (32 files) + `src/mcp/server.ts`. Shell: `shell/index.html` + `shell/js/` + `shell/css/`. Preload sandbox bridged via `src/preload/` + `src/shared/ipc-channels.ts`.
 

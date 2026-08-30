@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { apiCall, getMcpSource, truncateToWords, logActivity } from '../api-client.js';
+import { apiCall, getMcpSource, tabHeaders, truncateToWords, logActivity } from '../api-client.js';
 import { coerceShape } from '../coerce.js';
 import { hostnameMatches, tryParseUrl, urlHasProtocol } from '../../utils/security';
 
@@ -60,74 +60,79 @@ export function registerWindowTools(server: McpServer): void {
 
       const findings: Array<{ title: string; url: string; snippet: string }> = [];
 
+      let researchTabId: string | undefined;
       try {
         // Step 1: Open a new tab for research with the MCP connector source.
         const tabResult = await apiCall('POST', '/tabs/open', { url: 'about:blank', source: getMcpSource() });
-        const researchTabId = tabResult?.tab?.id;
-
-        await humanDelay(TIMING.beforeAction);
-
-        // Step 2: Navigate to search engine
-        const searchUrl = searchEngine === 'google'
-          ? `https://www.google.com/search?q=${encodeURIComponent(query)}`
-          : `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
-
-        await apiCall('POST', '/navigate', { url: searchUrl });
-        await humanDelay(TIMING.readingTime);
-
-        // Step 3: Read search results page
-        const searchPage = await apiCall('GET', '/page-content');
-        const _searchText = searchPage.text || '';
-
-        // Step 4: Get links from search results
-        const linksData = await apiCall('GET', '/links');
-        const links: Array<{ href: string; text: string }> = (linksData.links || [])
-          .filter((l: { href?: string; text?: string }) => {
-            const href = l.href || '';
-            const parsed = tryParseUrl(href);
-            // Filter out search engine internal links
-            return !!parsed &&
-              urlHasProtocol(parsed, 'http:', 'https:') &&
-              !hostnameMatches(parsed, 'google.com') &&
-              !hostnameMatches(parsed, 'duckduckgo.com') &&
-              !hostnameMatches(parsed, 'bing.com') &&
-              !!l.text && l.text.length > 5;
-          })
-          .slice(0, clampedMax);
-
-        // Step 5: Visit each result page with human-paced timing
-        for (let i = 0; i < links.length; i++) {
-          const link = links[i];
-          await logActivity('research_visit', `(${i + 1}/${links.length}) ${link.text.substring(0, 60)}`);
-          await humanDelay(TIMING.betweenPages);
-
-          try {
-            await apiCall('POST', '/navigate', { url: link.href });
-            await humanDelay(TIMING.readingTime);
-
-            const pageContent = await apiCall('GET', '/page-content');
-            const pageText = truncateToWords(pageContent.text || '', 300);
-            const pageTitle = pageContent.title || link.text;
-
-            findings.push({
-              title: pageTitle,
-              url: link.href,
-              snippet: pageText,
-            });
-          } catch (e) {
-            // Page failed to load, skip
-            findings.push({
-              title: link.text,
-              url: link.href,
-              snippet: `(Load error: ${e instanceof Error ? e.message : String(e)})`,
-            });
-          }
+        const openedTabId = tabResult?.tab?.id;
+        if (typeof openedTabId !== 'string' || openedTabId.length === 0) {
+          throw new Error('Research tab did not return a tab ID');
         }
+        researchTabId = openedTabId;
 
-        // Step 6: Close the research tab (return to Robin's tab)
-        if (researchTabId) {
+        try {
+          await humanDelay(TIMING.beforeAction);
+
+          // Step 2: Navigate to search engine
+          const searchUrl = searchEngine === 'google'
+            ? `https://www.google.com/search?q=${encodeURIComponent(query)}`
+            : `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
+
+          await apiCall('POST', '/navigate', { url: searchUrl }, tabHeaders(researchTabId));
+          await humanDelay(TIMING.readingTime);
+
+          // Step 3: Read search results page
+          const searchPage = await apiCall('GET', '/page-content', undefined, tabHeaders(researchTabId));
+          const _searchText = searchPage.text || '';
+
+          // Step 4: Get links from search results
+          const linksData = await apiCall('GET', '/links', undefined, tabHeaders(researchTabId));
+          const links: Array<{ href: string; text: string }> = (linksData.links || [])
+            .filter((l: { href?: string; text?: string }) => {
+              const href = l.href || '';
+              const parsed = tryParseUrl(href);
+              // Filter out search engine internal links
+              return !!parsed &&
+                urlHasProtocol(parsed, 'http:', 'https:') &&
+                !hostnameMatches(parsed, 'google.com') &&
+                !hostnameMatches(parsed, 'duckduckgo.com') &&
+                !hostnameMatches(parsed, 'bing.com') &&
+                !!l.text && l.text.length > 5;
+            })
+            .slice(0, clampedMax);
+
+          // Step 5: Visit each result page with human-paced timing
+          for (let i = 0; i < links.length; i++) {
+            const link = links[i];
+            await logActivity('research_visit', `(${i + 1}/${links.length}) ${link.text.substring(0, 60)}`);
+            await humanDelay(TIMING.betweenPages);
+
+            try {
+              await apiCall('POST', '/navigate', { url: link.href }, tabHeaders(researchTabId));
+              await humanDelay(TIMING.readingTime);
+
+              const pageContent = await apiCall('GET', '/page-content', undefined, tabHeaders(researchTabId));
+              const pageText = truncateToWords(pageContent.text || '', 300);
+              const pageTitle = pageContent.title || link.text;
+
+              findings.push({
+                title: pageTitle,
+                url: link.href,
+                snippet: pageText,
+              });
+            } catch (e) {
+              // Page failed to load, skip
+              findings.push({
+                title: link.text,
+                url: link.href,
+                snippet: `(Load error: ${e instanceof Error ? e.message : String(e)})`,
+              });
+            }
+          }
+        } finally {
+          // Always close the temporary research tab, including intermediate failures.
           try {
-            await apiCall('POST', '/tabs/close', { tabId: researchTabId });
+            await apiCall('POST', '/tabs/close', { tabId: researchTabId }, tabHeaders(researchTabId));
           } catch { /* tab may already be closed */ }
         }
 

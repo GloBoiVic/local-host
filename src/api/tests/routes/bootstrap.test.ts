@@ -89,6 +89,14 @@ describe('Bootstrap Routes', () => {
           expect.objectContaining({ path: '/snapshot?compact=true' }),
         ]),
       );
+      expect(res.body.operatingRules).toEqual(expect.arrayContaining([
+        expect.stringContaining('Open an agent-owned or temporary tab once'),
+        expect.stringContaining('Close temporary tabs explicitly by their tabId'),
+      ]));
+      expect(res.body.toolbox.browse).toEqual(expect.arrayContaining([
+        expect.objectContaining({ path: '/tabs/close' }),
+        expect.objectContaining({ path: '/navigate', use: expect.stringContaining('X-Tab-Id') }),
+      ]));
       expect(res.body.runtime.activeTab.id).toBe('tab-1');
       expect(res.body.runtime.activeWorkspaceId).toBe('ws-default');
     });
@@ -151,6 +159,8 @@ describe('Bootstrap Routes', () => {
       expect(res.body.startupSequence.map((step: { endpoint: string }) => step.endpoint)).toContain('/agent/bootstrap');
       expect(res.body.primaryInteractionModel).toContain('snapshot');
       expect(res.body.toolSelectionHints['/snapshot/click'].preferredOver).toContain('/execute-js');
+      expect(res.body.toolSelectionHints['/tabs/close'].requires).toContain('tabId');
+      expect(res.body.toolSelectionHints['/navigate'].requires).toContain('tabId / X-Tab-Id for an agent-owned or temporary tab');
     });
 
     it('includes MCP connection details in manifest', async () => {
@@ -178,6 +188,8 @@ describe('Bootstrap Routes', () => {
       expect(res.text).toContain('snapshot');
       expect(res.text).toContain('Required startup sequence');
       expect(res.text).toContain('/agent/bootstrap');
+      expect(res.text).toContain('Open an agent-owned or temporary tab once');
+      expect(res.text).toContain('Close temporary tabs explicitly by their tabId');
     });
 
     it('describes both local and remote MCP access', async () => {

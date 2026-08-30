@@ -64,7 +64,8 @@ export const AGENT_STARTUP_SEQUENCE = [
 ] as const;
 
 export const AGENT_OPERATING_RULES = [
-  'Prefer explicit tabId targeting with X-Tab-Id over active-tab assumptions.',
+  'Open an agent-owned or temporary tab once, retain its returned tabId, and use X-Tab-Id for every later navigation, read, snapshot, interaction, diagnosis, and verification request.',
+  'Close temporary tabs explicitly by their tabId when the work is complete, including cleanup on failure.',
   'Use GET /snapshot or /snapshot?compact=true before clicking or filling page elements.',
   'Use snapshot refs for interactions; use raw JavaScript only when inspection or app-specific state requires it.',
   'Open agent-owned work in a dedicated workspace with POST /tabs/open and workspaceId.',
@@ -87,8 +88,9 @@ export const AGENT_TOOLBOX = {
     { method: 'GET', path: '/workspaces', use: 'Find the user workspace and the agent workspace.' },
   ],
   browse: [
-    { method: 'POST', path: '/tabs/open', use: 'Open helper tabs, preferably with workspaceId and focus:false.' },
-    { method: 'POST', path: '/navigate', use: 'Navigate the intended active tab.' },
+    { method: 'POST', path: '/tabs/open', use: 'Open a helper tab once; retain the returned tab.id for all later operations, preferably with workspaceId and focus:false.' },
+    { method: 'POST', path: '/navigate', use: 'Navigate the retained tab with its X-Tab-Id header; do not rely on the active tab.' },
+    { method: 'POST', path: '/tabs/close', use: 'Close a temporary tab explicitly by its retained tabId when finished.' },
     { method: 'POST', path: '/tabs/focus', use: 'Focus a tab only when the task requires visible/active context.' },
   ],
   inspect: [
@@ -142,10 +144,26 @@ export const AGENT_TOOL_SELECTION_HINTS = {
     antiDetectionSafe: true,
   },
   '/tabs/open': {
-    whenToUse: 'Start agent-owned work without taking over the user current tab.',
+    whenToUse: 'Start agent-owned work without taking over the user current tab; open once and retain the returned tab.id for the rest of the workflow.',
     preferredOver: ['/navigate'],
     requires: ['GET /workspaces when the task should live in an agent workspace'],
     confirms: ['tab.id', 'tab.webContentsId'],
+    risk: 'low',
+    antiDetectionSafe: true,
+  },
+  '/navigate': {
+    whenToUse: 'Navigate a previously opened agent tab by sending its X-Tab-Id header.',
+    preferredOver: [],
+    requires: ['tabId / X-Tab-Id for an agent-owned or temporary tab'],
+    confirms: ['url'],
+    risk: 'low',
+    antiDetectionSafe: true,
+  },
+  '/tabs/close': {
+    whenToUse: 'Clean up a temporary tab after the workflow succeeds or fails.',
+    preferredOver: [],
+    requires: ['tabId'],
+    confirms: ['ok'],
     risk: 'low',
     antiDetectionSafe: true,
   },

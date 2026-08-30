@@ -89,9 +89,9 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
   // ═══════════════════════════════════════════════
 
   router.post('/navigate', async (req: Request, res: Response) => {
-    const { url, tabId } = req.body;
+    const { url } = req.body;
     if (!url) { res.status(400).json({ error: 'url required' }); return; }
-    if (!isSafeNavigationUrl(url)) {
+    if (!isSafeNavigationUrl(url, { allowLocal: true })) {
       res.status(400).json({ error: 'Unsafe URL scheme or private/loopback host', url });
       return;
     }
@@ -100,8 +100,26 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
       if (!navAuth.allowed) { res.status(403).json({ error: navAuth.reason, code: navAuth.code, trust: navAuth.trust, url }); return; }
     }
     try {
+      const requestedTab = resolveRequestedTab(ctx, req, { allowBody: true });
+      const hasHeaderTarget = requestedTab.source === 'header';
+      if (hasHeaderTarget && !requestedTab.tab) {
+        sendRequestedTabNotFound(res, requestedTab.requestedTabId!);
+        return;
+      }
+
+      // X-Tab-Id is the background-safe target used by curated MCP. Resolve its
+      // WebContents directly so navigation does not accidentally land on the
+      // active user tab (or steal focus from the agent's tab).
+      let targetTabId: string | null = null;
+      let wc: Electron.WebContents | null = null;
+      if (hasHeaderTarget && requestedTab.tab) {
+        targetTabId = requestedTab.tab.id;
+        wc = ctx.tabManager.getWebContents(targetTabId);
+        if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
+      }
+
       const sessionName = req.headers['x-session'] as string;
-      if (sessionName && sessionName !== 'default') {
+      if (!hasHeaderTarget && sessionName && sessionName !== 'default') {
         // Session-aware navigate: find or create tab for this session
         const partition = getSessionPartition(ctx, req);
         const sessionTabs = ctx.tabManager.listTabs().filter(t => t.partition === partition);
@@ -113,18 +131,24 @@ export function registerBrowserRoutes(router: Router, ctx: RouteContext): void {
           return;
         }
         // Focus existing session tab
-        await ctx.tabManager.focusTab(sessionTabs[0].id);
-      } else if (tabId) {
+        targetTabId = sessionTabs[0].id;
+        await ctx.tabManager.focusTab(targetTabId);
+      } else if (!hasHeaderTarget && requestedTab.source === 'body') {
+        if (!requestedTab.tab) {
+          sendRequestedTabNotFound(res, requestedTab.requestedTabId!);
+          return;
+        }
         // If tabId specified, focus that tab first
-        await ctx.tabManager.focusTab(tabId);
+        targetTabId = requestedTab.tab.id;
+        await ctx.tabManager.focusTab(targetTabId);
       }
-      const wc = await getActiveWC(ctx);
+      wc ??= await getActiveWC(ctx);
       if (!wc) { res.status(500).json({ error: 'No active tab' }); return; }
       void wc.loadURL(url);
       // Mark tab as wingman-controlled when navigated via API
-      const activeTab = ctx.tabManager.getActiveTab();
-      if (activeTab) {
-        ctx.tabManager.setTabSource(activeTab.id, 'wingman');
+      targetTabId ??= ctx.tabManager.getActiveTab()?.id ?? null;
+      if (targetTabId) {
+        ctx.tabManager.setTabSource(targetTabId, 'wingman');
       }
       ctx.panelManager.logActivity('navigate', { url, source: 'wingman' });
       res.json({ ok: true, url });

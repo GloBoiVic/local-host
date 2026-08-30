@@ -155,13 +155,63 @@ describe('Browser Routes', () => {
       });
     });
 
-    it('focuses tabId before navigating when provided', async () => {
+    it('focuses body tabId before navigating when provided', async () => {
+      vi.mocked(ctx.tabManager.listTabs).mockReturnValue([
+        { id: 'tab-5', webContentsId: 105 } as any,
+      ]);
       const res = await request(app)
         .post('/navigate')
         .send({ url: 'http://app.localhost', tabId: 'tab-5' });
 
       expect(res.status).toBe(200);
       expect(ctx.tabManager.focusTab).toHaveBeenCalledWith('tab-5');
+    });
+
+    it('uses X-Tab-Id to navigate the requested background tab', async () => {
+      const targetWc = {
+        loadURL: vi.fn().mockResolvedValue(undefined),
+      } as any;
+      const targetTab = { id: 'tab-agent-1', webContentsId: 101 } as any;
+      vi.mocked(ctx.tabManager.listTabs).mockReturnValue([targetTab]);
+      vi.mocked(ctx.tabManager.getWebContents).mockReturnValue(targetWc);
+
+      const res = await request(app)
+        .post('/navigate')
+        .set('X-Tab-Id', 'tab-agent-1')
+        .send({ url: 'http://localhost:3000/next' });
+
+      expect(res.status).toBe(200);
+      expect(ctx.tabManager.getWebContents).toHaveBeenCalledWith('tab-agent-1');
+      expect(targetWc.loadURL).toHaveBeenCalledWith('http://localhost:3000/next');
+      expect(ctx.tabManager.getActiveWebContents).not.toHaveBeenCalled();
+      expect(ctx.tabManager.setTabSource).toHaveBeenCalledWith('tab-agent-1', 'wingman');
+    });
+
+    it('returns 404 and does not fall back to the active tab for an unknown target', async () => {
+      const activeWc = await ctx.tabManager.getActiveWebContents();
+      vi.mocked(ctx.tabManager.getActiveWebContents).mockClear();
+      const res = await request(app)
+        .post('/navigate')
+        .set('X-Tab-Id', 'tab-missing')
+        .send({ url: 'http://localhost:3000/next' });
+
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe('Tab tab-missing not found');
+      expect(activeWc!.loadURL).not.toHaveBeenCalled();
+      expect(ctx.tabManager.getActiveWebContents).not.toHaveBeenCalled();
+    });
+
+    it('allows localhost after URL precheck while authorization still rejects REMOTE', async () => {
+      const local = await request(app)
+        .post('/navigate')
+        .send({ url: 'http://localhost:8765/status' });
+      expect(local.status).toBe(200);
+
+      const remote = await request(app)
+        .post('/navigate')
+        .send({ url: 'https://example.com' });
+      expect(remote.status).toBe(403);
+      expect(remote.body.code).toBe('origin_not_local');
     });
 
     it('creates a new tab for non-default session with no existing tabs', async () => {
@@ -216,7 +266,6 @@ describe('Browser Routes', () => {
       ['data:', 'data:text/html,<script>alert(1)</script>'],
       ['chrome://', 'chrome://settings'],
       ['devtools://', 'devtools://devtools/bundled/inspector.html'],
-      ['loopback IP', 'http://127.0.0.1:8765/admin'],
       ['RFC1918 IP', 'http://192.168.1.1'],
       ['link-local IP', 'http://169.254.169.254/latest/meta-data/'],
     ])('rejects unsafe URL (%s) with 400 and never calls loadURL', async (_label, url) => {

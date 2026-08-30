@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('../api-client.js', () => ({
   apiCall: vi.fn(),
   getMcpSource: vi.fn(() => 'wingman'),
+  tabHeaders: (tabId?: string) => tabId ? { 'X-Tab-Id': tabId } : undefined,
   truncateToWords: vi.fn((text: string) => text),
   logActivity: vi.fn(),
 }));
@@ -64,6 +65,13 @@ describe('MCP window tools', () => {
       expect(openTabCall).toBeDefined();
       expect(openTabCall![2]).toEqual(expect.objectContaining({ source: 'codex' }));
 
+      const tabScopedCalls = mockApiCall.mock.calls.filter(([, path]) =>
+        path === '/navigate' || path === '/page-content' || path === '/links' || path === '/tabs/close');
+      expect(tabScopedCalls).toHaveLength(4);
+      for (const call of tabScopedCalls) {
+        expect(call[3]).toEqual({ 'X-Tab-Id': 'research-tab-1' });
+      }
+
       expect(result.content[0].type).toBe('text');
     });
 
@@ -90,13 +98,27 @@ describe('MCP window tools', () => {
         .mockResolvedValueOnce(undefined)                 // check-approval
         .mockResolvedValueOnce({ id: 'task-3' })          // create task
         .mockResolvedValueOnce(undefined)                 // set running
-        .mockRejectedValueOnce(new Error('network fail')) // /tabs/open throws
-        .mockResolvedValueOnce(undefined);                // task status failed
+        .mockResolvedValueOnce({ tab: { id: 'research-tab-3' } }) // /tabs/open
+        .mockRejectedValueOnce(new Error('network fail')) // /navigate (search) throws
+        .mockResolvedValueOnce(undefined)                // /tabs/close in finally
+        .mockResolvedValueOnce(undefined);               // task status failed
 
       const result = await runHandler({ query: 'broken query', maxPages: 1, searchEngine: 'duckduckgo' });
 
       expect(result.content[0].text).toContain('Research failed');
       expect(result.content[0].text).toContain('network fail');
+      expect(mockApiCall).toHaveBeenCalledWith(
+        'POST',
+        '/navigate',
+        { url: 'https://duckduckgo.com/?q=broken%20query' },
+        { 'X-Tab-Id': 'research-tab-3' },
+      );
+      expect(mockApiCall).toHaveBeenCalledWith(
+        'POST',
+        '/tabs/close',
+        { tabId: 'research-tab-3' },
+        { 'X-Tab-Id': 'research-tab-3' },
+      );
     });
   });
 });

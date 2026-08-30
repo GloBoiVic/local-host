@@ -22,6 +22,7 @@ describe('curated MCP registration', () => {
       'localhost_discover_tabs',
       'localhost_discover_active',
       'localhost_interact_open',
+      'localhost_interact_close',
       'localhost_interact_navigate',
       'localhost_read_page',
       'localhost_read_snapshot',
@@ -33,6 +34,78 @@ describe('curated MCP registration', () => {
       'localhost_verify',
     ]);
     expect([...tools.keys()].every((name) => name.startsWith('localhost_'))).toBe(true);
+  });
+
+  it('opens a new non-focused tab and preserves the returned tab handle', async () => {
+    const { server, tools } = createMockServer();
+    registerCuratedTools(server);
+    vi.mocked(apiCall).mockResolvedValueOnce({ ok: true, tab: { id: 'tab-agent-1' } });
+
+    const result = await tools.get('localhost_interact_open')!.handler({ url: 'http://localhost:3000/app' });
+    const payload = JSON.parse(result.content[0].text!);
+
+    expect(payload.tab.id).toBe('tab-agent-1');
+    expect(apiCall).toHaveBeenCalledWith('POST', '/tabs/open', {
+      url: 'http://localhost:3000/app',
+      source: 'wingman',
+      focus: false,
+    });
+  });
+
+  it('passes explicit workspace and focus options to the new-tab operation', async () => {
+    const { server, tools } = createMockServer();
+    registerCuratedTools(server);
+    vi.mocked(apiCall).mockResolvedValueOnce({ ok: true, tab: { id: 'tab-agent-2' } });
+
+    await tools.get('localhost_interact_open')!.handler({
+      url: 'http://localhost:3000/app',
+      workspaceId: 'workspace-agent',
+      focus: true,
+    });
+
+    expect(apiCall).toHaveBeenCalledWith('POST', '/tabs/open', {
+      url: 'http://localhost:3000/app',
+      source: 'wingman',
+      workspaceId: 'workspace-agent',
+      focus: true,
+    });
+  });
+
+  it('closes only the explicitly supplied tab ID', async () => {
+    const { server, tools } = createMockServer();
+    registerCuratedTools(server);
+    vi.mocked(apiCall).mockResolvedValueOnce({ ok: true });
+
+    const result = await tools.get('localhost_interact_close')!.handler({ tabId: 'tab-agent-1' });
+
+    expect(JSON.parse(result.content[0].text!)).toEqual({ ok: true });
+    expect(apiCall).toHaveBeenCalledWith('POST', '/tabs/close', { tabId: 'tab-agent-1' });
+  });
+
+  it('preserves the API not-found result for an unknown tab ID', async () => {
+    const { server, tools } = createMockServer();
+    registerCuratedTools(server);
+    vi.mocked(apiCall).mockResolvedValueOnce({ ok: false });
+
+    const result = await tools.get('localhost_interact_close')!.handler({ tabId: 'tab-missing' });
+
+    expect(JSON.parse(result.content[0].text!)).toEqual({ ok: false });
+  });
+
+  it('targets navigation, reading, and interaction at the retained tab ID', async () => {
+    const { server, tools } = createMockServer();
+    registerCuratedTools(server);
+    vi.mocked(apiCall).mockResolvedValue({ ok: true, text: 'content', url: 'http://localhost:3000/app' });
+
+    await tools.get('localhost_interact_navigate')!.handler({ tabId: 'tab-agent-3', url: 'http://localhost:3000/next' });
+    await tools.get('localhost_read_page')!.handler({ tabId: 'tab-agent-3' });
+    await tools.get('localhost_interact_click')!.handler({ tabId: 'tab-agent-3', ref: '@e1' });
+    await tools.get('localhost_interact_type')!.handler({ tabId: 'tab-agent-3', ref: '@e2', text: 'value' });
+
+    expect(apiCall).toHaveBeenCalledWith('POST', '/navigate', { url: 'http://localhost:3000/next' }, { 'X-Tab-Id': 'tab-agent-3' });
+    expect(apiCall).toHaveBeenCalledWith('GET', '/page-content?timeout=10000', undefined, { 'X-Tab-Id': 'tab-agent-3' });
+    expect(apiCall).toHaveBeenCalledWith('POST', '/snapshot/click', { ref: '@e1' }, { 'X-Tab-Id': 'tab-agent-3' });
+    expect(apiCall).toHaveBeenCalledWith('POST', '/snapshot/fill', { ref: '@e2', value: 'value' }, { 'X-Tab-Id': 'tab-agent-3' });
   });
 
   it('returns bounded structured page data and scanner stop metadata', async () => {

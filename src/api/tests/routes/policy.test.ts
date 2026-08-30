@@ -177,7 +177,7 @@ describe('Policy — trust boundary (Phase 1)', () => {
     expect(rLocal.body.ok).toBe(true);
   });
 
-  it('POST /navigate to REMOTE → denied before navigation', async () => {
+  it('POST /navigate allows policy-approved LOCAL URLs and denies REMOTE URLs', async () => {
     const { ctx } = setupLocalCtx('http://localhost:3000');
     const wcLocal = mockLocalWc('http://localhost:3000');
     ctx.tabManager.getActiveWebContents = vi.fn().mockResolvedValue(wcLocal);
@@ -185,8 +185,8 @@ describe('Policy — trust boundary (Phase 1)', () => {
     const rRemote = await request(app).post('/navigate').send({ url: 'https://example.com' });
     expect(rRemote.status).toBe(403);
     expect(rRemote.body.code).toBe('origin_not_local');
-    const rLocal = await request(app).post('/navigate').send({ url: 'http://127.0.0.1:3000/next' });
-    expect(rLocal.status).not.toBe(403);
+    const rLocal = await request(app).post('/navigate').send({ url: 'http://localhost:3000/next' });
+    expect(rLocal.status).toBe(200);
   });
 
   it('private LAN and file: for navigation → denied (except about:blank default allowed)', async () => {

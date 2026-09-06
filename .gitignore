@@ -26,3 +26,6 @@ docs/implementations/windows-support/
 
 # Local Claude Code settings and worktrees
 .claude/
+
+# CodeGraph
+.codegraph/

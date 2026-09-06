@@ -1,4 +1,7 @@
-# ACTIVE — none
-- Closed workstream: `dispatch/workstreams/agent-tab-lifecycle/`
-- Merged into `feature/developer-preview-package` at `9960472` after targeted remediation, validation, and rereview.
-- Developer-preview artifacts built locally from the merged branch; no push performed.
+# Active Workstream
+
+- Workstream: generic-captcha-in-place
+- Stage: DEVELOPER_APPROVAL
+- Task: NONE
+- Role: SOLO
+- Approval: DEVELOPER_APPROVAL pending
